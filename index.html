@@ -1,0 +1,713 @@
+<!-- पूरा कोड यहाँ से कॉपी करें -->
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>कक्षा 10 विज्ञान - अध्याय-वार क्विज़</title>
+<style>
+    /* --- क्विज़ की स्टाइलिंग (CSS) --- */
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500&display=swap');
+
+    .quiz-body { background: #f0f2f5; }
+    .quiz-container * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', 'Noto Sans Devanagari', sans-serif; }
+    .quiz-container { padding: 20px; min-height: 650px; position: relative; }
+
+    .start_screen, .quiz_box, .result_box {
+        position: absolute; top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.1), 0 6px 20px 0 rgba(0, 0, 0, 0.1);
+        border-radius: 5px; transition: all 0.3s ease;
+        width: 95%; max-width: 650px; background: #fff;
+    }
+
+    /* --- स्टार्ट स्क्रीन स्टाइल --- */
+    .start_screen { padding: 25px 30px; }
+    .start_screen h2, .start_screen h3 { text-align: center; margin-bottom: 20px; color: #333; }
+    .selection-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+    .selection-btn, .back-btn { padding: 15px; font-size: 18px; font-weight: 500; border: 1px solid #007bff; border-radius: 5px; cursor: pointer; background: #fff; color: #007bff; text-align: center; transition: all 0.3s ease; }
+    .selection-btn:hover { background: #007bff; color: #fff; }
+    .back-btn { background: #6c757d; color: #fff; border-color: #6c757d; margin-top: 10px; }
+    .back-btn:hover { background: #5a6268; }
+
+    #part_selection_container { display: none; }
+    .settings_option { margin: 15px 0; display: flex; align-items: center; }
+    .settings_option label { font-size: 18px; margin-right: 10px; }
+    .settings_option input[type="checkbox"] { transform: scale(1.2); margin-right: 5px; }
+    .settings_option select { padding: 5px; font-size: 16px; }
+
+    /* --- बाकी की स्टाइलिंग --- */
+    .quiz_box.activeQuiz, .result_box.activeResult { opacity: 1; z-index: 5; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
+    .quiz_box, .result_box { opacity: 0; pointer-events: none; }
+    .quiz_box header { position: relative; height: 70px; padding: 0 20px; border-radius: 5px 5px 0 0; display: flex; align-items: center; justify-content: space-between; box-shadow: 0px 3px 5px 1px rgba(0,0,0,0.1); }
+    .quiz_box header .title { font-size: 18px; font-weight: 600; }
+    .quiz_box header .timer { display: flex; align-items: center; justify-content: space-between; width: 145px; height: 45px; background: #cce5ff; border: 1px solid #b8daff; border-radius: 5px; padding: 0 8px; }
+    .quiz_box header .timer .time_left_txt { font-weight: 400; font-size: 17px; user-select: none; }
+    .quiz_box header .timer .timer_sec { font-size: 18px; font-weight: 500; height: 30px; width: 45px; color: #fff; background: #343a40; border-radius: 5px; line-height: 30px; text-align: center; }
+    .quiz_box section { padding: 25px 30px 20px 30px; }
+    .quiz_box section .que_text { font-size: 22px; font-weight: 600; margin-bottom: 20px; }
+    .quiz_box section .option_list .option { background: aliceblue; border: 1px solid #84c5fe; border-radius: 5px; padding: 10px 15px; font-size: 17px; margin-bottom: 15px; cursor: pointer; transition: all 0.3s ease; }
+    .quiz_box section .option_list .option:hover:not(.disabled) { color: #004085; background: #cce5ff; }
+    .option_list .option.correct { color: #155724 !important; background: #d4edda !important; border-color: #c3e6cb !important; font-weight: 600; }
+    .option_list .option.incorrect { color: #721c24 !important; background: #f8d7da !important; border-color: #f5c6cb !important; }
+    .option_list .option.disabled { pointer-events: none; }
+    .feedback_text { margin-top: 20px; padding: 10px; border-radius: 5px; background-color: #e9ecef; font-size: 16px; display: none; }
+    .quiz_box footer { height: auto; min-height: 80px; padding: 15px 20px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid lightgrey; flex-wrap: wrap; }
+    .quiz_box footer .total_que { font-weight: 500; margin-bottom: 10px; flex-grow: 1; }
+    .quiz_box footer .buttons_group { display:flex; flex-wrap:wrap; justify-content: flex-end; }
+    .quiz_box footer .buttons_group button { padding: 8px 15px; font-size: 16px; margin: 5px; border-radius: 5px; cursor: pointer; }
+    .quiz_box footer .buttons_group .next_btn, .quiz_box footer .buttons_group .submit_btn { background: #007bff; color: #fff; border: 1px solid #007bff;}
+    .quiz_box footer .buttons_group .prev_btn, .quiz_box footer .buttons_group .skip_btn { background: #fff; color: #007bff; border: 1px solid #007bff; }
+    .quiz_box footer .buttons_group .back_to_results_btn { background: #28a745; color: #fff; border: 1px solid #28a745; }
+    .quiz_box footer .buttons_group button:disabled { cursor: not-allowed; opacity: 0.6; }
+    .result_box { padding: 25px 30px; align-items: center; flex-direction: column; display: none; }
+    .result_box.activeResult { display: flex; }
+    .result_box .icon img { width: 100px; margin-bottom: 10px; }
+    .result_box .complete_text { font-size: 20px; font-weight: 500; }
+    .result_box .score_text { margin: 15px 0; text-align: center; font-size: 18px; }
+    .result_box .score_text p { padding: 5px 0; }
+    .result_box .score_text span { font-weight: 600; color: #007bff; }
+    .result_box .buttons { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 20px;}
+    .result_box .buttons button { padding: 10px 20px; font-size: 18px; margin: 5px; border-radius: 5px; cursor: pointer; }
+    button.restart_btn { background: #007bff; color: #fff; border: none; }
+    button.quit_btn { background: #fff; color: #007bff; border: 1px solid #007bff; }
+    button.review_btn { background: #6c757d; color: #fff; border: none; }
+</style>
+</head>
+<body class="quiz-body">
+    <div class="quiz-container">
+        
+        <div class="start_screen">
+            <div id="chapter_selection_container">
+                <h2>1. अध्याय चुनें</h2>
+                <div class="selection-grid" id="chapter_grid"></div>
+            </div>
+            <div id="part_selection_container">
+                <h2 id="part_selection_title">2. भाग चुनें</h2>
+                <div class="selection-grid" id="part_grid"></div>
+                <button class="back-btn">दूसरे अध्याय को चुनें</button>
+            </div>
+            <hr style="margin: 20px 0;">
+            <h3>सेटिंग्स</h3>
+             <div class="settings_option">
+                <input type="checkbox" id="autonext_checkbox" checked>
+                <label for="autonext_checkbox">स्वतः अगला प्रश्न</label>
+            </div>
+            <div class="settings_option">
+                <label for="time_select" style="display:inline-block;">समय सीमा:</label>
+                <select id="time_select" style="width:auto;">
+                    <option value="20" selected>20 सेकंड</option>
+                    <option value="30">30 सेकंड</option>
+                    <option value="45">45 सेकंड</option>
+                    <option value="0">कोई सीमा नहीं</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="quiz_box">
+            <header>
+                <div class="title">कक्षा 10 विज्ञान क्विज़</div>
+                <div class="timer">
+                    <div class="time_left_txt">शेष समय</div>
+                    <div class="timer_sec">20</div>
+                </div>
+            </header>
+            <section>
+                <div class="que_text"></div>
+                <div class="option_list"></div>
+                <div class="feedback_text"></div>
+            </section>
+            <footer>
+                <div class="total_que"></div>
+                <div class="buttons_group">
+                    <button class="prev_btn">पिछला</button>
+                    <button class="skip_btn">छोड़ें</button>
+                    <button class="next_btn">अगला</button>
+                    <button class="submit_btn">सबमिट करें</button>
+                    <button class="back_to_results_btn">परिणाम पर वापस जाएं</button>
+                </div>
+            </footer>
+        </div>
+
+        <div class="result_box">
+            <div class="icon"><img src="https://i.ibb.co/3YQ6Ff1/victory.png" alt="trophy"></div>
+            <div class="complete_text">क्विज़ पूरा हुआ!</div>
+            <div class="score_text"></div>
+            <div class="buttons">
+                <button class="restart_btn">दूसरा टेस्ट दें</button>
+                <button class="review_btn">गलत उत्तरों की समीक्षा करें</button>
+                <button class="quit_btn">बाहर निकलें</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // --- Element Selection ---
+    const start_screen = document.querySelector(".start_screen");
+    const quiz_box = document.querySelector(".quiz_box");
+    const result_box = document.querySelector(".result_box");
+    const chapter_selection_container = document.getElementById("chapter_selection_container");
+    const part_selection_container = document.getElementById("part_selection_container");
+    const chapter_grid = document.getElementById("chapter_grid");
+    const part_grid = document.getElementById("part_grid");
+    const part_selection_title = document.getElementById("part_selection_title");
+    const back_btn = document.querySelector(".back-btn");
+    
+    const que_text = document.querySelector(".que_text");
+    const option_list = document.querySelector(".option_list");
+    const feedback_text = document.querySelector(".feedback_text");
+    const total_que_footer = document.querySelector("footer .total_que");
+    const quiz_title_header = document.querySelector(".quiz_box header .title");
+    const timer_sec = document.querySelector(".timer_sec");
+    const timer_text = document.querySelector(".time_left_txt");
+    const prev_btn = document.querySelector(".prev_btn");
+    const next_btn = document.querySelector(".next_btn");
+    const skip_btn = document.querySelector(".skip_btn");
+    const submit_btn = document.querySelector(".submit_btn");
+    const back_to_results_btn = document.querySelector('.back_to_results_btn');
+    const restart_btn = document.querySelector(".result_box .restart_btn");
+    const review_btn = document.querySelector(".result_box .review_btn");
+    const quit_btn = document.querySelector(".result_box .quit_btn");
+    
+    // --- Settings Elements ---
+    const time_select = document.getElementById("time_select");
+    const autonext_checkbox = document.getElementById("autonext_checkbox");
+
+    // --- State Variables ---
+    let que_count = 0, review_count = 0;
+    let questions = [], originalQuestions = [], userAnswers = [], incorrectAnswersList = [];
+    let timeValue = 20;
+    let isAutoNextEnabled = true;
+    let isReviewMode = false;
+    let counter, autoNextTimeout;
+    let selectedChapterId = '';
+    
+    function initializeUI() {
+        chapter_grid.innerHTML = '';
+        Object.keys(allQuestions).forEach(chapterId => {
+            const button = document.createElement('button');
+            button.className = 'selection-btn';
+            button.dataset.id = chapterId;
+            button.textContent = allQuestions[chapterId].name;
+            button.onclick = () => selectChapter(chapterId);
+            chapter_grid.appendChild(button);
+        });
+        showChapterSelection();
+    }
+
+    function showChapterSelection() {
+        chapter_selection_container.style.display = 'block';
+        part_selection_container.style.display = 'none';
+        quiz_box.classList.remove("activeQuiz");
+        result_box.classList.remove("activeResult");
+        start_screen.style.display = 'block';
+    }
+
+    function selectChapter(chapterId) {
+        selectedChapterId = chapterId;
+        part_grid.innerHTML = '';
+        part_selection_title.textContent = `अध्याय: ${allQuestions[chapterId].name} (भाग चुनें)`;
+        
+        const parts = allQuestions[chapterId].parts;
+        Object.keys(parts).forEach(partId => {
+            const button = document.createElement('button');
+            button.className = 'selection-btn';
+            button.dataset.id = partId;
+            button.textContent = `भाग ${partId.replace('part', '')}`;
+            button.onclick = () => startSelectedQuiz(partId);
+            part_grid.appendChild(button);
+        });
+
+        chapter_selection_container.style.display = 'none';
+        part_selection_container.style.display = 'block';
+    }
+
+    back_btn.onclick = showChapterSelection;
+    
+    function startSelectedQuiz(partId) {
+        timeValue = parseInt(time_select.value);
+        isAutoNextEnabled = autonext_checkbox.checked;
+        questions = allQuestions[selectedChapterId].parts[partId];
+        const chapterName = allQuestions[selectedChapterId].name;
+        const partName = `भाग ${partId.replace('part', '')}`;
+        quiz_title_header.textContent = `${chapterName} - ${partName}`;
+        start_screen.style.display = 'none';
+        quiz_box.classList.add("activeQuiz");
+        startQuiz();
+    }
+    
+    function startQuiz() {
+        que_count = 0; review_count = 0; isReviewMode = false;
+        originalQuestions = [...questions];
+        userAnswers = new Array(originalQuestions.length).fill(undefined);
+        incorrectAnswersList = [];
+        showQuestions(que_count);
+    }
+    
+    function showQuestions(index) {
+        clearInterval(counter);
+        clearTimeout(autoNextTimeout);
+        const currentQuestion = originalQuestions[index];
+        
+        que_text.innerHTML = `<span>${currentQuestion.numb}. ${currentQuestion.question}</span>`;
+        let optionTag = '';
+        const shuffledOptions = [...currentQuestion.options].sort(() => Math.random() - 0.5);
+        shuffledOptions.forEach(option => { optionTag += `<div class="option"><span>${option}</span></div>`; });
+        option_list.innerHTML = optionTag;
+        
+        option_list.querySelectorAll(".option").forEach(option => { option.onclick = () => optionSelected(option); });
+        
+        updateFooter();
+        if (userAnswers[index]) {
+            showAnswerFeedback();
+        } else {
+            feedback_text.style.display = 'none';
+            if (timeValue > 0) startTimer(timeValue);
+            else timer_sec.textContent = "∞";
+        }
+        total_que_footer.innerHTML = `<span>प्रश्न ${index + 1} / ${originalQuestions.length}</span>`;
+    }
+
+    function startTimer(time) {
+        timer_text.textContent = "शेष समय";
+        counter = setInterval(() => {
+            time--;
+            timer_sec.textContent = time < 10 ? '0' + time : time;
+            if (time <= 0) {
+                clearInterval(counter);
+                timer_text.textContent = "समय समाप्त";
+                optionSelected(null);
+            }
+        }, 1000);
+    }
+    
+    function optionSelected(selectedOption) {
+        clearInterval(counter);
+        const currentQuestion = originalQuestions[que_count];
+        
+        if (selectedOption) {
+            const userAnswerText = selectedOption.querySelector('span').innerHTML; // Use innerHTML to handle subscripts
+            userAnswers[que_count] = { question: currentQuestion, selected: userAnswerText, correct: userAnswerText === currentQuestion.answer };
+        } else {
+            userAnswers[que_count] = { question: currentQuestion, selected: "समय समाप्त", correct: false };
+        }
+        
+        showAnswerFeedback();
+        if (isAutoNextEnabled && !isReviewMode) {
+            autoNextTimeout = setTimeout(goToNextQuestion, 2000);
+        }
+    }
+
+    function showAnswerFeedback() {
+        const answerData = userAnswers[que_count];
+        const allOptions = option_list.querySelectorAll(".option");
+        allOptions.forEach(option => {
+            option.classList.add('disabled');
+            let optionText = option.querySelector('span').innerHTML;
+            if (optionText === answerData.question.answer) option.classList.add('correct');
+            else if (optionText === answerData.selected) option.classList.add('incorrect');
+        });
+        feedback_text.innerHTML = `<b>फीडबैक:</b> ${answerData.question.feedback}`;
+        feedback_text.style.display = 'block';
+        updateFooter();
+    }
+    
+    function updateFooter() {
+        [prev_btn, next_btn, skip_btn, submit_btn, back_to_results_btn].forEach(btn => btn.style.display = 'none');
+
+        if (isReviewMode) {
+            back_to_results_btn.style.display = 'inline-block';
+            if (incorrectAnswersList.length > 1) {
+                prev_btn.style.display = 'inline-block';
+                next_btn.style.display = 'inline-block';
+                prev_btn.disabled = review_count === 0;
+                next_btn.disabled = review_count === incorrectAnswersList.length - 1;
+            }
+        } else {
+            submit_btn.style.display = 'inline-block';
+            if (que_count > 0) prev_btn.style.display = 'inline-block';
+
+            if (!userAnswers[que_count]) {
+                skip_btn.style.display = 'inline-block';
+            }
+            if (!isAutoNextEnabled && que_count < originalQuestions.length - 1) {
+                next_btn.style.display = 'inline-block';
+                next_btn.disabled = !userAnswers[que_count];
+            }
+        }
+    }
+    
+    function showResult() {
+        quiz_box.classList.remove("activeQuiz");
+        result_box.classList.add("activeResult");
+        const correctAnswers = userAnswers.filter(a => a && a.correct).length;
+        const incorrectAnswers = userAnswers.filter(a => a && !a.correct && a.selected !== "समय समाप्त").length;
+        const unanswered = userAnswers.filter(a => a === undefined).length;
+        const timeOuts = userAnswers.filter(a => a && a.selected === "समय समाप्त").length;
+
+        result_box.querySelector(".score_text").innerHTML = `<p>कुल प्रश्न: <span>${originalQuestions.length}</span></p>
+            <p>सही उत्तर: <span style="color: green;">${correctAnswers}</span></p>
+            <p>गलत उत्तर: <span style="color: red;">${incorrectAnswers}</span></p>
+            <p>छोड़े गए / समय समाप्त: <span style="color: grey;">${timeOuts + unanswered}</span></p>`;
+        
+        incorrectAnswersList = userAnswers.filter(a => a && !a.correct);
+        review_btn.style.display = incorrectAnswersList.length > 0 ? 'inline-block' : 'none';
+    }
+
+    function goToNextQuestion() {
+        if (que_count < originalQuestions.length - 1) {
+            que_count++;
+            showQuestions(que_count);
+        } else {
+            showResult();
+        }
+    }
+
+    // --- Button Click Handlers ---
+    next_btn.onclick = () => { if(!isReviewMode) goToNextQuestion(); };
+    prev_btn.onclick = () => { if (!isReviewMode && que_count > 0) { que_count--; showQuestions(que_count); } };
+    skip_btn.onclick = () => {
+        userAnswers[que_count] = { question: originalQuestions[que_count], selected: "समय समाप्त", correct: false };
+        goToNextQuestion();
+    };
+    submit_btn.onclick = () => {
+        const unansweredCount = userAnswers.filter(a => a === undefined).length;
+        let confirmation = true;
+        if (que_count < originalQuestions.length - 1) {
+             confirmation = confirm(`आप सच में टेस्ट सबमिट करना चाहते हैं? अभी भी प्रश्न बाकी हैं।`);
+        }
+        if(confirmation) showResult();
+    };
+    restart_btn.onclick = initializeUI;
+    quit_btn.onclick = () => window.close();
+
+    review_btn.onclick = () => {
+        isReviewMode = true;
+        review_count = 0;
+        result_box.classList.remove("activeResult");
+        quiz_box.classList.add("activeQuiz");
+        showReviewQuestion(review_count);
+    };
+
+    back_to_results_btn.onclick = () => {
+        isReviewMode = false;
+        prev_btn.onclick = () => { if (!isReviewMode && que_count > 0) { que_count--; showQuestions(que_count); } };
+        next_btn.onclick = () => { if(!isReviewMode) goToNextQuestion(); };
+        quiz_box.classList.remove("activeQuiz");
+        result_box.classList.add("activeResult");
+    };
+
+    function showReviewQuestion(index) {
+        clearInterval(counter);
+        timer_sec.textContent = "∞";
+        timer_text.textContent = "समीक्षा";
+        const reviewData = incorrectAnswersList[index];
+        const currentQuestion = reviewData.question;
+        que_text.innerHTML = `<span>${currentQuestion.numb}. ${currentQuestion.question}</span>`;
+        let optionTag = '';
+        currentQuestion.options.forEach(option => { optionTag += `<div class="option"><span>${option}</span></div>`; });
+        option_list.innerHTML = optionTag;
+        
+        option_list.querySelectorAll(".option").forEach(option => {
+            option.classList.add('disabled');
+            let optionText = option.querySelector('span').innerHTML;
+            if (optionText === currentQuestion.answer) option.classList.add('correct');
+            if (optionText === reviewData.selected) option.classList.add('incorrect');
+        });
+        
+        feedback_text.innerHTML = `<b>फीडबैक:</b> ${reviewData.question.feedback}`;
+        feedback_text.style.display = 'block';
+        total_que_footer.innerHTML = `<span>समीक्षा प्रश्न ${index + 1} / ${incorrectAnswersList.length}</span>`;
+        updateFooter();
+        prev_btn.onclick = () => showReviewQuestion(index - 1);
+        next_btn.onclick = () => showReviewQuestion(index + 1);
+    }
+    
+    // =======================================================
+    // --- सभी प्रश्नों का डेटाबेस ---
+    // =======================================================
+    const allQuestions = {
+        "ch1": {
+            "name": "Ch 1. रासायनिक अभिक्रियाएँ",
+            "parts": {
+                "part1": [
+                    {numb: 1, question: "रासायनिक समीकरण में अभिकारकों के कुल भार उत्‍पाद के कुल भार के बराबर रहता है-", answer: "संतुलित रासायनिक समीकरण में", options: ["संतुलित रासायनिक समीकरण में", "कंकाली रासायनिक समीकरण में", "(क) और(ख) दोनों उत्तर सही हैं", "सभी उत्तर गलत हैं।"], feedback: "द्रव्यमान संरक्षण के नियम के अनुसार, एक संतुलित रासायनिक समीकरण में अभिकारकों और उत्पादों का कुल द्रव्यमान बराबर होता है।"},
+                    {numb: 2, question: "रासायनिक समीकरण को उपयोगी बनाने के लिये निम्‍न में कौन उपयुक्‍त नहीं हैं।", answer: "सूत्रों को मातृभाषा में लिखना", options: ["भौतिक अवस्‍था का निरूपण", "उष्‍मा को दर्शाना", "अवक्षेप को दर्शाना", "सूत्रों को मातृभाषा में लिखना"], feedback: "रासायनिक सूत्र सार्वभौमिक होते हैं और उन्हें किसी एक भाषा में लिखने से उनकी वैज्ञानिक उपयोगिता कम हो जाती है।"},
+                    {numb: 3, question: "निम्‍न में कौन-सी सूचना रासायनिक समीकरण से प्राप्‍त नहीं होती?", answer: "प्रतिक्रिया के रंग", options: ["प्रतिक्रिया के रंग", "प्रतिफलों के मोलों का अनुपात", "अभिकारकों के सूत्र", "अभिकारकों में उपस्थित परमाणु"], feedback: "एक मानक रासायनिक समीकरण केवल अभिकारकों, उत्पादों और उनकी अवस्थाओं को दर्शाता है, रंग परिवर्तन जैसी जानकारी नहीं देता।"},
+                    {numb: 4, question: "ऐसा समीकरण जिसमें तीर के चिन्‍ह के दोनों ओर तत्‍वों के परमाणुओं की संख्‍या समान नहीं हो क्‍या कहलाता है?", answer: "असंतुलित समीकरण", options: ["संतुलित समीकरण", "असंतुलित समीकरण", "पूर्ण समीकरण", "अपूर्ण समीकरण"], feedback: "असंतुलित समीकरण को कंकाली समीकरण भी कहा जाता है, जिसमें दोनों ओर परमाणुओं की संख्या बराबर नहीं होती।"},
+                    {numb: 5, question: "जब किसी अभिक्रिया के समय किसी पदार्थ में ऑक्‍सीजन की वृद्धि होती है, तो निम्‍नलिखि‍त में से क्‍या कहा जाता है?", answer: "उपचयन", options: ["उपचयन", "अपचयन", "संक्षारण", "इनमें से कोई नहीं"], feedback: "ऑक्सीजन का जुड़ना या हाइड्रोजन का हटना उपचयन (Oxidation) कहलाता है।"},
+                    {numb: 6, question: "ग्‍लूकोज का रासायनिक सूत्र निम्‍नलिखित में कौन है?", answer: "C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>", options: ["C<sub>2</sub>H<sub>5</sub>OH", "C<sub>6</sub>H<sub>6</sub>O<sub>6</sub>", "C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>", "C<sub>6</sub>H<sub>6</sub>"], feedback: "ग्लूकोज का सही रासायनिक सूत्र C₆H₁₂O₆ है, जो प्रकाश संश्लेषण का एक उत्पाद है।"},
+                    {numb: 7, question: "रासायनिक अभिक्रिया में भाग लेने वाले पदार्थ को कहा जाता है", answer: "अभिकारक", options: ["अभिकारक", "उत्‍पाद", "अभिकारक एवं उत्‍पाद दोनों", "इनमें से कोई नहीं"], feedback: "जो पदार्थ अभिक्रिया की शुरुआत करते हैं, उन्हें अभिकारक (Reactants) कहा जाता है।"},
+                    {numb: 8, question: "श्‍वसन किस प्रकार की रासायनिक अभिक्रिया है?", answer: "उष्‍माक्षेपी", options: ["उपचयन", "संयोजन", "उष्‍माक्षेपी", "उष्‍माशोषी"], feedback: "श्वसन एक ऊष्माक्षेपी (Exothermic) अभिक्रिया है क्योंकि इस प्रक्रिया में ऊर्जा (ऊष्मा) निकलती है।"},
+                    {numb: 9, question: "शाक-सब्जियों का विघटित होकर कम्‍पोस्‍ट बनना किस प्रकार की अभिक्रिया है?", answer: "उष्‍माक्षेपी", options: ["अवक्षेपण", "उष्‍माक्षेपी", "उष्‍माशोषी", "संयोजन"], feedback: "जैविक पदार्थों के विघटन से ऊष्मा उत्पन्न होती है, इसलिए यह एक ऊष्माक्षेपी अभिक्रिया है।"},
+                    {numb: 10, question: "Na<sub>2</sub>SO<sub>4</sub>(aq) + BaCl<sub>2</sub>(aq) → BaSO<sub>4</sub>(s) + 2NaCl(aq) इस अभिक्रिया को कहते हैं-", answer: "अवक्षेपण अभिक्रिया", options: ["अवक्षेपण अभिक्रिया", "वियोजन अभिक्रिया", "अपघटन अभिक्रिया", "संयोजन अभिक्रिया"], feedback: "इस अभिक्रिया में अघुलनशील बेरियम सल्फेट (BaSO₄) का सफेद अवक्षेप (Precipitate) बनता है, इसलिए यह अवक्षेपण अभिक्रिया है।"},
+                    {numb: 11, question: "CaCO<sub>3</sub> → CaO + CO<sub>2</sub> उपरोक्‍त अभिक्रिया किस प्रकार की है?", answer: "अपघटन", options: ["विस्‍थापन", "संयोजन", "अपघटन", "द्विविस्‍थापन"], feedback: "इस अभिक्रिया में एक यौगिक (कैल्शियम कार्बोनेट) टूटकर दो या अधिक सरल पदार्थों में बदल रहा है, इसलिए यह एक अपघटन (Decomposition) अभिक्रिया है।"},
+                    {numb: 12, question: "लेड नाइट्रेट चूर्ण को गर्म करने पर भूरे रंग का धुआँ उत्‍सर्जित होता है, यह धुआँ किसका है?", answer: "नाइट्रोजन डाइऑक्‍साइड का है", options: ["ऑक्‍सीजन गैस का है", "नाइट्रोजन डाइऑक्‍साइड का है", "नाइट्रोजन गैस का है", "लेड ऑक्‍साइड का है"], feedback: "लेड नाइट्रेट को गर्म करने पर नाइट्रोजन डाइऑक्साइड (NO₂) गैस निकलती है, जिसका रंग भूरा होता है।"},
+                    {numb: 13, question: "अम्‍लीय जल के विद्युत विच्‍छेदन में हाइड्रोजन और ऑक्‍सीजन गैस के आयतनों में क्‍या संबंध होगा?", answer: "हाइड्रोजन गैस का आयतन ऑक्‍सीजन गैस के आयतन के दुगुना है", options: ["हाइड्रोजन गैस का आयतन ऑक्‍सीजन गैस के आयतन के दुगुना है", "हाइड्रोजन गैस का आयतन हाइड्रोजन गैस के आयतन के बराबर है", "ऑक्‍सीजन गैस का आयतन हाइड्रोजन गैस के आयतन का दुगुना है", "ऑक्‍सीजन गैस का आयतन हाइड्रोजन गैस के आयतन का एक चौथाई है"], feedback: "जल (H₂O) के विद्युत अपघटन में 2 अणु हाइड्रोजन और 1 अणु ऑक्सीजन निकलता है, इसलिए हाइड्रोजन का आयतन ऑक्सीजन से दुगुना होता है।"},
+                    {numb: 14, question: "लेड नाइट्रेट तथा पोटेशियम आयोडाइड के विलयन को मिलाने पर बने अवक्षेप का रंग कैसा है?", answer: "पीला", options: ["श्‍वेत", "भूरा", "नीला", "पीला"], feedback: "जब लेड नाइट्रेट और पोटेशियम आयोडाइड अभिक्रिया करते हैं, तो लेड आयोडाइड (PbI₂) का पीला अवक्षेप बनता है।"},
+                    {numb: 15, question: "ज्‍वाला एक क्षेत्र है जहाँ गैसीय पदार्थ जलकर उत्‍पन्‍न करते हैं-", answer: "‘ख’ और ‘ग’ दोनों", options: ["गैस", "ताप", "प्रकाश", "‘ख’ और ‘ग’ दोनों"], feedback: "ज्वाला में दहन की प्रक्रिया से ताप और प्रकाश दोनों उत्पन्न होते हैं।"}
+                ],
+                 "part2": [
+                    {numb: 16, question: "CNG के कौन-कौन अवयव हैं?", answer: "सभी", options: ["मिथेन", "इथेन", "प्रोपेन", "सभी"], feedback: "संपीड़ित प्राकृतिक गैस (CNG) में मुख्य रूप से मिथेन होती है, लेकिन इसमें इथेन और प्रोपेन की भी कुछ मात्रा होती है।"},
+                    {numb: 17, question: "LPG के मुख्‍य घटक कौन-कौन हैं?", answer: "‘क’ और ‘ख’ दोनों", options: ["प्रोपेन(57%)", "ब्‍यूटेन(41%)", "‘क’ और ‘ख’ दोनों", "इनमें से कोई नहीं"], feedback: "तरलीकृत पेट्रोलियम गैस (LPG) मुख्य रूप से प्रोपेन और ब्यूटेन का मिश्रण है।"},
+                    {numb: 18, question: "LPG से गैस रिसाव का पता किससे लगता है?", answer: "एथिल-मरकैप्‍टन", options: ["अमोनिया", "एथिल-मरकैप्‍टन", "मिथेन", "इनमें से कोई नहीं"], feedback: "LPG गंधहीन होती है। रिसाव का पता लगाने के लिए इसमें तीव्र गंध वाला एथिल मरकैप्टन मिलाया जाता है।"},
+                    {numb: 19, question: "संगमरमर का रासायनिक सूत्र है:", answer: "CaCO<sub>3</sub>", options: ["Ca(OH)<sub>2</sub>", "CaO", "CaCO<sub>3</sub>", "Ca"], feedback: "संगमरमर, चूना पत्थर और खड़िया, सभी कैल्शियम कार्बोनेट (CaCO₃) के रूप हैं।"},
+                    {numb: 20, question: "निम्‍न में कौन सूर्य के प्रकाश में अपघटित हो जाता है?", answer: "AgBr", options: ["NaBr", "KClO<sub>3</sub>", "KBr", "AgBr"], feedback: "सिल्वर ब्रोमाइड (AgBr) सूर्य के प्रकाश में अपघटित हो जाता है, जिसका उपयोग श्याम-श्वेत फोटोग्राफी में होता है।"},
+                    {numb: 21, question: "रासायनिक अभिक्रिया CuO + H<sub>2</sub> → Cu + H<sub>2</sub>O में H<sub>2</sub> का क्‍या होता है?", answer: "ऑक्‍सीकरण", options: ["अवकरण", "ऑक्‍सीकरण", "संयोजन", "विघटन"], feedback: "इस अभिक्रिया में हाइड्रोजन (H₂) ऑक्सीजन से जुड़कर जल (H₂O) बना रहा है, इसलिए हाइड्रोजन का ऑक्सीकरण (उपचयन) हो रहा है।"},
+                    {numb: 22, question: "किसी पदार्थ की ऑक्‍सीजन से अभिक्रिया कर जलने की क्रिया को क्‍या कहते हैं?", answer: "दहन", options: ["दहन", "जलन", "अवकरण", "अपघटन"], feedback: "दहन (Combustion) वह रासायनिक प्रक्रिया है जिसमें कोई पदार्थ ऑक्सीजन से अभिक्रिया कर ऊष्मा और प्रकाश उत्पन्न करता है।"},
+                    {numb: 23, question: "भोजन का पचना तथा पकाना किस प्रकार की अभिक्रिया है?", answer: "ऑक्‍सीकरण(उपचयन) अभिक्रिया है", options: ["अपचयन अभिक्रिया है", "उष्‍माक्षेपी अभिक्रिया है", "ऑक्‍सीकरण(उपचयन) अभिक्रिया है", "विघटन अभिक्रिया है"], feedback: "भोजन का पकना और पचना दोनों ही ऑक्सीकरण (उपचयन) अभिक्रियाओं के उदाहरण हैं, जहाँ जटिल अणु सरल अणुओं में टूटते हैं।"},
+                    {numb: 24, question: "निम्‍न में कौन अवकारक है?", answer: "H<sub>2</sub>S", options: ["H<sub>2</sub>", "CO", "O<sub>2</sub>", "H<sub>2</sub>S"], feedback: "H₂S (हाइड्रोजन सल्फाइड) एक सामान्य अवकारक (Reducing Agent) है जो दूसरों का अपचयन करता है और स्वयं उपचयित हो जाता है।"},
+                    {numb: 25, question: "रासायनिक अभिक्रिया के दौरान किसी पदार्थ में ऑक्‍सीजन का योग कहलाता है?", answer: "उपचयन", options: ["अपचयन", "उपचयन", "संक्षारण", "इनमें से कोई नहीं"], feedback: "ऑक्सीजन का जुड़ना उपचयन (Oxidation) कहलाता है।"},
+                    {numb: 26, question: "निम्‍नलिखित में कौन ऑक्‍सीकारक है?", answer: "O<sub>2</sub>", options: ["H<sub>2</sub>", "CO", "H<sub>2</sub>S", "O<sub>2</sub>"], feedback: "ऑक्सीजन (O₂) एक प्रबल ऑक्सीकारक (Oxidizing Agent) है क्योंकि यह आसानी से इलेक्ट्रॉनों को स्वीकार कर दूसरों का उपचयन करता है।"},
+                    {numb: 27, question: "समीकरण 2H<sub>2</sub> + O<sub>2</sub> → 2H<sub>2</sub>O है एक", answer: "संयोजन अभिक्रिया", options: ["संयोजन अभिक्रिया", "वियोजन अभिक्रिया", "अवक्षेप अभिक्रिया", "उदासीनीकरण अभिक्रिया"], feedback: "इस अभिक्रिया में दो अभिकारक (हाइड्रोजन और ऑक्सीजन) मिलकर एक एकल उत्पाद (जल) बना रहे हैं, इसलिए यह एक संयोजन (Combination) अभिक्रिया है।"}
+                ]
+            }
+        },
+        "ch2": {
+            "name": "Ch 2. अम्ल, क्षारक एवं लवण",
+            "parts": {
+                "part1": [
+                    {numb: 1, question: "अम्‍ल और भस्‍म पदार्थ हैं-", answer: "विपरीत गुण वाले", options: ["विपरीत गुण वाले", "समान गुण वाले", "‘क’ और ‘ख’ दोनों", "इनमें से कोई नहीं"], feedback: "अम्ल और भस्म (क्षार) रासायनिक रूप से विपरीत गुण वाले होते हैं और एक दूसरे को उदासीन कर देते हैं।"},
+                    {numb: 2, question: "वे सभी पदार्थ भस्‍म कहे जाते है जो जल में घुलकर किस प्रकार के आयन देते हैं?", answer: "हाइड्राक्सिल आयन(OH<sup>-</sup>)", options: ["हाइड्राक्सिल आयन(OH<sup>-</sup>)", "हाइड्रोजन आयन(H<sup>+</sup>)", "हाइड्रोनियम आयन(H<sub>3</sub>O<sup>+</sup>)", "इनमें से कोई नहीं"], feedback: "आर्हेनियस सिद्धांत के अनुसार, भस्म (क्षारक) जल में घुलकर हाइड्रॉक्साइड आयन (OH⁻) देते हैं।"},
+                    {numb: 3, question: "भस्‍म के स्‍वाद होते हैं-", answer: "कड़वा", options: ["खट्टा", "कड़वा", "मीठा", "नमकीन"], feedback: "क्षारकों का स्वाद आमतौर पर कड़वा होता है और वे छूने में साबुन जैसे चिकने लगते हैं।"},
+                    {numb: 4, question: "इनमें से कौन प्रबल क्षार है?", answer: "NaOH", options: ["NaOH", "Mg(OH)<sub>2</sub>", "NH<sub>4</sub>OH", "इनमें से कोई नहीं"], feedback: "सोडियम हाइड्रॉक्साइड (NaOH) एक प्रबल क्षार है क्योंकि यह जल में पूरी तरह से आयनित हो जाता है।"},
+                    {numb: 5, question: "इनमें से कौन क्षारीय पदार्थ है?", answer: "चूना", options: ["चीनी", "दूध", "चूना", "दही"], feedback: "चूना (कैल्शियम ऑक्साइड/हाइड्रॉक्साइड) क्षारीय प्रकृति का होता है।"},
+                    {numb: 6, question: "कौन-सा पदा‍र्थ लाल लिटमस को नीला कर देता है?", answer: "क्षार", options: ["अम्‍ल", "क्षार", "लवण", "इनमें से कोई नहीं"], feedback: "क्षार लाल लिटमस पेपर को नीला कर देते हैं, जो उनकी पहचान का एक सामान्य परीक्षण है।"},
+                    {numb: 7, question: "निम्‍न में से कौन भस्‍म नहीं है?", answer: "NaCl", options: ["CaO", "NaOH", "NaCl", "Na<sub>2</sub>CO<sub>3</sub>"], feedback: "NaCl (सोडियम क्लोराइड) एक लवण है, जो अम्ल और क्षार की अभिक्रिया से बनता है। यह भस्म नहीं है।"},
+                    {numb: 8, question: "निम्‍न में कौन प्रबल भस्‍म हैं?", answer: "KOH", options: ["NH<sub>4</sub>OH", "KOH", "Fe(OH)<sub>2</sub>", "Cu(OH)<sub>2</sub>"], feedback: "पोटेशियम हाइड्रॉक्साइड (KOH) एक प्रबल क्षार है।"},
+                    {numb: 9, question: "जल में घुलनशील भस्‍म क्‍या कहलाते हैं?", answer: "क्षार", options: ["क्षार", "क्षारक", "क्षरण", "संक्षारण"], feedback: "वे सभी क्षारक जो जल में घुलनशील होते हैं, उन्हें क्षार (Alkali) कहा जाता है।"},
+                    {numb: 10, question: "वे पदार्थ जिनके स्‍वाद खट्टे होते हैं और जो नीले लिटमस के घोल को लाल बनाता है, कहा जाता है", answer: "अम्‍ल", options: ["भस्‍म", "लवण", "अम्‍ल", "क्षारक"], feedback: "अम्लों का स्वाद खट्टा होता है और वे नीले लिटमस को लाल कर देते हैं।"},
+                    {numb: 11, question: "निम्‍नलिखित में कौन विजातीय यौगिक है?", answer: "प्‍लास्‍टर ऑफ पेरिस", options: ["चूना पत्‍थर", "खड़िया", "संगमरमर", "प्‍लास्‍टर ऑफ पेरिस"], feedback: "चूना पत्थर, खड़िया और संगमरमर तीनों कैल्शियम कार्बोनेट (CaCO₃) हैं, जबकि प्लास्टर ऑफ पेरिस कैल्शियम सल्फेट हेमीहाइड्रेट (CaSO₄·½H₂O) है।"},
+                    {numb: 12, question: "सार्वत्रिक सूचक से गंध परिवर्तन द्वारा किन-किन पदार्थों की उपस्थिति दर्शायी जा सकती है?", answer: "हरा", options: ["लाल", "हरा", "नीला", "बैंगनी"], feedback: "प्रश्न थोड़ा अस्पष्ट है, लेकिन सार्वत्रिक सूचक उदासीन विलयन में हरा रंग दिखाता है। गंधीय सूचक अलग होते हैं।"},
+                    {numb: 13, question: "हल्‍दी, लिटमस पत्र आदि किस प्रकार का सूचक है?", answer: "प्राकृतिक", options: ["प्राकृतिक", "संश्‍लेषित", "प्राकृतिक एवं संश्‍लेषित", "इनमें से सभी उत्तर सही हैं"], feedback: "हल्दी और लिटमस (लाइकेन से प्राप्त) प्राकृतिक रूप से पाए जाने वाले सूचक हैं।"},
+                    {numb: 14, question: "खाद्य पदार्थ के डिब्‍बों पर जिंक के बजाय टिन का लेप होता है, क्‍योंकि-", answer: "टिन की अपेक्षा जिंक अधिक अभिक्रियाशील है", options: ["टिन की अपेक्षा जिंक महँगा होता है", "टिन की अपेक्षा जिंक का गलनांक अधिक है", "टिन की अपेक्षा जिंक अधिक अभिक्रियाशील है", "टिन की अपेक्षा जिंक कम अभिक्रियाशील है"], feedback: "जिंक, टिन की तुलना में अधिक अभिक्रियाशील है और खाद्य पदार्थों से अभिक्रिया कर सकता है, इसलिए कम अभिक्रियाशील टिन का उपयोग किया जाता है।"},
+                    {numb: 15, question: "अम्‍ल शब्‍द की उत्‍पत्ति लैटिन शब्‍द एसिड्स से हुई है जिसका अर्थ है-", answer: "खट्टा", options: ["मीठा", "कसैला", "खट्टा", "इनमें से कोई नहीं"], feedback: "लैटिन शब्द 'acidus' का अर्थ 'खट्टा' होता है, इसी से 'acid' (अम्ल) शब्द बना है।"}
+                ],
+                "part2": [
+                    {numb: 16, question: "हल्‍दी का रस घरेलू सूचक है जिसका रंग पीला होता है। इस सूचक से किस विलयन की पहचान की जा सकती है?", answer: "क्षारीय", options: ["अम्‍लीय", "उदासीन", "क्षारीय", "इनमें से कोई नहीं"], feedback: "हल्दी क्षारीय विलयन के संपर्क में आने पर लाल-भूरे रंग की हो जाती है।"},
+                    {numb: 17, question: "चुकन्‍दर का रस बैंगनी रंग का घरेलू सूचक है। क्षारीय विलयन में इसका रंग कैसा होता है?", answer: "पीला", options: ["लाल", "पीला", "नारंगी", "नीला"], feedback: "चुकंदर का रस अम्लीय विलयन में लाल और क्षारीय विलयन में पीला हो जाता है।"},
+                    {numb: 18, question: "इनमें से कौन गंधीय सूचक नहीं है?", answer: "चीनी", options: ["चीनी", "लौंग का तेल", "वैनिला", "प्‍याज"], feedback: "गंधीय सूचक वे पदार्थ होते हैं जिनकी गंध अम्लीय या क्षारीय माध्यम में बदल जाती है। चीनी गंधीय सूचक नहीं है। (प्रश्न थोड़ा संशोधित है)"},
+                    {numb: 19, question: "इनमें से कौन गंधीय सूचक है?", answer: "इनमें से सभी", options: ["प्‍याज", "लौंग का तेल", "वैनिला", "इनमें से सभी"], feedback: "प्याज, लौंग का तेल और वैनिला, सभी गंधीय सूचक के उदाहरण हैं। (प्रश्न संशोधित है)"},
+                    {numb: 20, question: "अगर चूना जल में अत्‍यधिक CO<sub>2</sub> गैस प्रवाहित की जाती है तो दुधिया रंग किस रंग में परिवर्तित हो जाता है?", answer: "श्‍वेत", options: ["श्‍वेत", "पीला", "नीला", "हरा"], feedback: "अत्यधिक CO₂ प्रवाहित करने पर कैल्शियम बाइकार्बोनेट बनता है जो घुलनशील होता है, जिससे दुधियापन गायब हो जाता है और विलयन फिर से रंगहीन (श्वेत नहीं) हो जाता है। दिए गए विकल्पों में 'श्वेत' सबसे निकट है।"},
+                    {numb: 21, question: "निम्‍नलिखित में से कौन गैस चूने के पानी को दुधिया कर देता है?", answer: "CO<sub>2</sub>", options: ["Cl<sub>2</sub>", "SO<sub>2</sub>", "CO<sub>2</sub>", "O<sub>2</sub>"], feedback: "कार्बन डाइऑक्साइड (CO₂) गैस चूने के पानी (कैल्शियम हाइड्रॉक्साइड) से अभिक्रिया करके कैल्शियम कार्बोनेट का सफेद अवक्षेप बनाती है, जिससे वह दूधिया हो जाता है।"},
+                    {numb: 22, question: "निम्‍न में कौन-सी धातु अम्‍ल और क्षार दोनों से अभिक्रिया करती है?", answer: "Zn", options: ["Cu", "Ag", "Fe", "Zn"], feedback: "जिंक (Zn) और एल्युमिनियम (Al) जैसी धातुएं उभयधर्मी होती हैं, जो अम्ल और क्षार दोनों से अभिक्रिया करती हैं।"},
+                    {numb: 23, question: "निम्‍न में से कौन अकार्बनिक अम्‍ल है?", answer: "इनमें से सभी", options: ["H<sub>2</sub>SO<sub>4</sub>", "HCl", "HNO<sub>3</sub>", "इनमें से सभी"], feedback: "H₂SO₄ (सल्फ्यूरिक एसिड), HCl (हाइड्रोक्लोरिक एसिड), और HNO₃ (नाइट्रिक एसिड) सभी प्रबल अकार्बनिक (खनिज) अम्ल हैं।"},
+                    {numb: 24, question: "इनमें से कौन दुर्बल अम्‍ल है?", answer: "ऑक्‍जेलिक अम्‍ल", options: ["HCl", "H<sub>2</sub>SO<sub>4</sub>", "ऑक्‍जेलिक अम्‍ल", "HNO<sub>3</sub>"], feedback: "ऑक्जेलिक अम्ल एक कार्बनिक अम्ल है और यह खनिज अम्लों (HCl, H₂SO₄) की तुलना में दुर्बल होता है।"},
+                    {numb: 25, question: "इनमें से कौन अम्‍लीय पदार्थ है?", answer: "नारंगी का रस", options: ["नारंगी का रस", "धोने का सोडा", "साबुन", "बेकिंग सोडा"], feedback: "नारंगी के रस में सिट्रिक एसिड होता है, जो इसे अम्लीय बनाता है। अन्य सभी विकल्प क्षारीय हैं।"},
+                    {numb: 26, question: "हाइड्रोजन आयन स्‍वंतत्र रूप से नहीं रह सकते हैं, ये जल से संयोग कर बनाते हैं-", answer: "हाइड्रोनियम आयन(H<sub>3</sub>O<sup>+</sup>)", options: ["अमोनियम आयन", "जल", "अम्‍ल", "हाइड्रोनियम आयन(H<sub>3</sub>O<sup>+</sup>)"], feedback: "H⁺ आयन अस्थिर होता है और जल के अणु (H₂O) से जुड़कर अधिक स्थिर हाइड्रोनियम आयन (H₃O⁺) बनाता है।"},
+                    {numb: 27, question: "सोडियम क्‍लो‍राइड के जलीय विलयन से विद्युत-धारा प्रवाहित करने पर सोडियम हाइड्रॉक्‍साइड बनने की प्रक्रिया को क्‍या कहा जाता है?", answer: "क्‍लोर-क्षार प्रक्रिया", options: ["विद्युत विच्‍छेदन प्रक्रिया", "विघटन प्रक्रिया", "द्विविस्‍थापन प्रक्रिया", "क्‍लोर-क्षार प्रक्रिया"], feedback: "इस प्रक्रिया में क्लोरीन (क्लोर) और सोडियम हाइड्रॉक्साइड (क्षार) बनते हैं, इसलिए इसे क्लोर-क्षार प्रक्रिया कहते हैं।"},
+                    {numb: 28, question: "अम्‍ल का pH मान होता है", answer: "7 से कम", options: ["7 से कम", "7 से अधिक", "7", "14"], feedback: "pH स्केल पर 7 से कम मान अम्लीयता को दर्शाता है।"},
+                    {numb: 29, question: "धोने का सोडा का आण्विक सूत्र है", answer: "Na<sub>2</sub>CO<sub>3</sub> . 10H<sub>2</sub>O", options: ["Na<sub>2</sub>CO<sub>3</sub>", "Na<sub>2</sub>CO<sub>3</sub> . 2H<sub>2</sub>O", "Na<sub>2</sub>CO<sub>3</sub> . 10H<sub>2</sub>O", "Na<sub>2</sub>CO<sub>3</sub> . 5H<sub>2</sub>O"], feedback: "धोने का सोडा का रासायनिक नाम सोडियम कार्बोनेट डेकाहाइड्रेट है, जिसका सूत्र Na₂CO₃·10H₂O है।"},
+                    {numb: 30, question: "मधुमक्‍खी का डंक एक अम्‍ल छोड़ता है, जिसके कारण दर्द एवं जलन का अनुभव होता है। यह अम्‍ल है", answer: "मेथेनॉइक अम्‍ल", options: ["मेथेनॉइक अम्‍ल", "इथेनॉइक अम्‍ल", "सिट्रिक अम्‍ल", "आक्‍जेलिक अम्‍ल"], feedback: "मधुमक्खी के डंक में मेथेनॉइक अम्ल (फॉर्मिक एसिड) होता है, जो दर्द और जलन का कारण बनता है।"}
+                ],
+                 "part3": [
+                    {numb: 31, question: "निम्‍नलिखित में से pH का कौन-सा क्षारक विलयन का मान देता है?", answer: "13", options: ["2", "7", "6", "13"], feedback: "pH स्केल पर 7 से अधिक मान क्षारीयता को दर्शाता है। 13 एक प्रबल क्षारीय विलयन का मान है।"},
+                    {numb: 32, question: "सोडियम हाइड्रॉक्‍साइड का pH मान लगभग-", answer: "14 है", options: ["11 है", "12 है", "13 है", "14 है"], feedback: "सोडियम हाइड्रॉक्साइड एक प्रबल क्षार है और इसके सांद्र विलयन का pH मान लगभग 14 होता है। (विकल्प 'घ' 14 होना चाहिए)"},
+                    {numb: 33, question: "जठर रस का pH मान लगभग-", answer: "1.2 है", options: ["1.2 है", "7 है", "14 है", "10 है"], feedback: "जठर रस (आमाशय का रस) में हाइड्रोक्लोरिक एसिड होता है, जिससे इसका pH मान बहुत कम (अत्यधिक अम्लीय) लगभग 1.2 होता है।"},
+                    {numb: 34, question: "लिटमस विलयन बैंगनी रंग का रंजक होता है जो निकाला जाता है:", answer: "लाइकेन के पौधे से", options: ["गुलाब के पौधों से", "लाइकेन के पौधे से", "मेंहदी के पौधे से", "घास के पौधे से"], feedback: "लिटमस को लाइकेन नामक पौधे से निकाला जाता है।"},
+                    {numb: 35, question: "जल में अम्‍ल मिलाने पर हाइड्रोजन आयन की मात्रा में क्‍या परिवर्तन होता है?", answer: "बढ़ती है", options: ["बढ़ती है", "घटती है", "स्थिर र‍हती है", "इनमें से कोई नहीं"], feedback: "अम्ल जल में घुलकर H⁺ आयन (या H₃O⁺ आयन) देते हैं, जिससे विलयन में इनकी सांद्रता बढ़ जाती है।"},
+                    {numb: 36, question: "जल में अम्‍लीय या क्षारकीय विलयन चालन करते हैं-", answer: "विद्युत का", options: ["आयन का", "इलेक्‍ट्रॉन का", "विद्युत का", "इनमें से कोई नहीं"], feedback: "अम्लीय और क्षारीय विलयनों में मुक्त आयन होते हैं, जो विद्युत का चालन करने में सक्षम होते हैं।"},
+                    {numb: 37, question: "निम्‍न में कौन प्रबल अम्‍लीय है?", answer: "pH = 0", options: ["pH = 0", "pH = 14", "pH = 7", "pH = 3"], feedback: "pH मान जितना कम होता है, विलयन उतना ही अधिक अम्लीय होता है। pH=0 सबसे प्रबल अम्लीयता को दर्शाता है।"},
+                    {numb: 38, question: "एक छात्र जाँच परखनली में लिये गये सोडियम बाइकार्बोनेट के तनु विलयन में सार्वभौम सूचक की कुछ बूँद मिलाता है, तो निम्‍नलिखित में कौन-सा रंग दिखेगा?", answer: "हरा", options: ["नीला", "हरा", "नारंगी", "पीला"], feedback: "सोडियम बाइकार्बोनेट एक दुर्बल क्षारक है, जिसका pH मान 8-9 के करीब होता है। सार्वभौम सूचक इस pH पर हरा या नीला-हरा रंग दिखाता है।"},
+                    {numb: 39, question: "लवण Na<sub>2</sub>CO<sub>3</sub> का जलीय विलयन का pH है-", answer: "7 से अधिक", options: ["7", "7 से अधिक", "7 से कम", "इनमें से कोई नहीं"], feedback: "सोडियम कार्बोनेट (Na₂CO₃) एक प्रबल क्षार (NaOH) और दुर्बल अम्ल (H₂CO₃) से बना लवण है, इसलिए इसका जलीय विलयन क्षारीय होता है (pH > 7)।"},
+                    {numb: 40, question: "शुद्ध जल का pH मान होता है-", answer: "7", options: ["6", "7", "8", "9"], feedback: "शुद्ध जल उदासीन होता है, इसलिए इसका pH मान 7 होता है।"},
+                    {numb: 41, question: "हमारा शरीर किस pH मान पर कार्य करता है-", answer: "7.0 से 7.8", options: ["4.0 से 4.8", "5.0 से 5.8", "6.0 से 6.8", "7.0 से 7.8"], feedback: "मानव शरीर की अधिकांश जैविक प्रक्रियाएं 7.0 से 7.8 के संकीर्ण pH परास में होती हैं।"},
+                    {numb: 42, question: "नींबू के रस का pH मान लगभग-", answer: "2.2 है", options: ["10 है", "2.2 है", "12 है", "14 है"], feedback: "नींबू का रस (सिट्रिक एसिड) अत्यधिक अम्लीय होता है, जिसका pH लगभग 2.2 होता है।"},
+                    {numb: 43, question: "सोडियम कार्बोनेट के जलीय घोल में मिथाइल ऑरेंज का घोल मिलाने पर घोल का रंग परिवर्तित होकर कैसा हो जाता है?", answer: "पीला", options: ["पीला", "लाल", "हरा", "नीला"], feedback: "सोडियम कार्बोनेट क्षारीय होता है, और मिथाइल ऑरेंज क्षारीय माध्यम में पीला रंग देता है।"},
+                    {numb: 44, question: "दाँतो को साफ करने के लिए दंत-मंजन प्राय: होता है-", answer: "क्षारीय", options: ["क्षारीय", "अम्‍लीय", "लवणयुक्‍त", "इनमें से कोई नहीं"], feedback: "भोजन के बाद मुँह में बने अम्ल को उदासीन करने के लिए दंत-मंजन (टूथपेस्ट) की प्रकृति क्षारीय होती है।"},
+                    {numb: 45, question: "अम्‍लीय वर्षा के लिए pH मान क्‍या है?", answer: "5.6 से कम", options: ["5.6 से कम", "12 से कम", "14 से कम", "11.5 से कम"], feedback: "जब वर्षा जल का pH मान 5.6 से कम हो जाता है, तो इसे अम्लीय वर्षा कहते हैं।"}
+                ],
+                "part4": [
+                     {numb: 46, question: "एक विलयन जिसका pH शून्‍य से सात के बीच है वह है-", answer: "अम्‍लीय", options: ["उदासीन", "क्षारीय", "अम्‍लीय", "कोई नहीं"], feedback: "pH स्केल पर 0 से 7 के बीच का मान अम्लीय विलयन को दर्शाता है।"},
+                    {numb: 47, question: "वह विलयन जिसका pH 7 से 14 तक है वह है-", answer: "क्षारीय", options: ["क्षारीय", "अम्‍लीय", "उदासीन", "कोई नहीं"], feedback: "pH स्केल पर 7 से 14 तक का मान क्षारीय विलयन को दर्शाता है।"},
+                    {numb: 48, question: "टारटैरिक अम्‍ल निम्‍नलिखित में से कि‍समें पाया जाता है?", answer: "इमली", options: ["टमाटर", "संतरा", "सिरका", "इमली"], feedback: "इमली और अंगूर में टारटैरिक अम्ल पाया जाता है।"},
+                    {numb: 49, question: "जिप्‍सम का रासायनिक सूत्र है", answer: "CaSO<sub>4</sub> . 2H<sub>2</sub>O", options: ["CaSO<sub>4</sub> . 1/2H<sub>2</sub>O", "CaSO<sub>4</sub> . 2H<sub>2</sub>O", "CaSO<sub>4</sub> . 10H<sub>2</sub>O", "इनमें से कोई नहीं"], feedback: "जिप्सम का रासायनिक नाम कैल्शियम सल्फेट डाइहाइड्रेट है, जिसका सूत्र CaSO₄·2H₂O है।"},
+                    {numb: 50, question: "निम्‍नलिखित में किसके कारण अम्‍ल वर्षा होती है?", answer: "SO<sub>2</sub>", options: ["CO<sub>2</sub>", "SO<sub>2</sub>", "CO", "Cl<sub>2</sub>"], feedback: "वायुमंडल में सल्फर डाइऑक्साइड (SO₂) और नाइट्रोजन ऑक्साइड (NOx) गैसें जल से अभिक्रिया करके सल्फ्यूरिक अम्ल और नाइट्रिक अम्ल बनाती हैं, जो अम्ल वर्षा का मुख्य कारण हैं।"},
+                    {numb: 51, question: "एक घोल नीले लिटमस पत्र को लाल कर देता है। घोल का pH क्‍या हो सकता है?", answer: "2", options: ["2", "9", "7", "10"], feedback: "नीले लिटमस को लाल करना अम्ल का गुण है, और अम्लीय विलयन का pH मान 7 से कम होता है। दिए गए विकल्पों में केवल 2 ही 7 से कम है।"},
+                    {numb: 52, question: "अम्‍ल और भस्‍म आपस में अभिक्रिया कर बनाते हैं-", answer: "लवण", options: ["क्षार", "लवण", "प्रबल क्षार", "प्रबल अम्‍ल"], feedback: "अम्ल और भस्म (क्षार) की अभिक्रिया को उदासीनीकरण अभिक्रिया कहते हैं, जिसमें लवण और जल बनते हैं।"},
+                    {numb: 53, question: "विरंजक चूर्ण का रासायनिक सूत्र है-", answer: "Ca(OCl)<sub>2</sub>", options: ["Ca(OH)<sub>2</sub>", "Ca(OCl)<sub>2</sub>", "CaCO<sub>3</sub>", "Ca(HCO<sub>3</sub>)<sub>2</sub>"], feedback: "विरंजक चूर्ण (ब्लीचिंग पाउडर) का रासायनिक नाम कैल्शियम ऑक्सीक्लोराइड है, जिसका सूत्र CaOCl₂ या Ca(OCl)Cl होता है।"},
+                    {numb: 54, question: "निम्‍नलिखित में से कौन-सा बुझा हुआ चूना है?", answer: "Ca(OH)<sub>2</sub>", options: ["CaO", "Ca(OH)<sub>2</sub>", "CaCO<sub>3</sub>", "Ca"], feedback: "बुझा हुआ चूना कैल्शियम हाइड्रॉक्साइड (Ca(OH)₂) को कहते हैं। CaO बिना बुझा चूना है।"},
+                    {numb: 55, question: "निम्‍नलिखित में कौन सही है?", answer: "Na<sub>2</sub>CO<sub>3</sub> . 10H<sub>2</sub>O", options: ["Na<sub>2</sub>CO<sub>3</sub> . 5H<sub>2</sub>O", "Na<sub>2</sub>CO<sub>3</sub> . 10H<sub>2</sub>O", "Na<sub>2</sub>CO<sub>3</sub> . 7H<sub>2</sub>O", "Na<sub>2</sub>CO<sub>3</sub> . 2H<sub>2</sub>O"], feedback: "धोने का सोडा का सही सूत्र सोडियम कार्बोनेट डेकाहाइड्रेट (Na₂CO₃·10H₂O) है।"},
+                    {numb: 56, question: "बेकिंग सोडा का रासायनिक सूत्र क्‍या है?", answer: "NaHCO<sub>3</sub>", options: ["NaHCO<sub>3</sub>", "Na<sub>2</sub>HCO<sub>3</sub>", "Na<sub>2</sub>CO<sub>3</sub>", "NaOHCO<sub>3</sub>"], feedback: "बेकिंग सोडा का रासायनिक नाम सोडियम बाइकार्बोनेट या सोडियम हाइड्रोजन कार्बोनेट (NaHCO₃) है।"},
+                    {numb: 57, question: "संगमरमर का रासायनिक सूत्र क्‍या है?", answer: "CaCO<sub>3</sub>", options: ["CaCO<sub>3</sub>", "Mg(HCO<sub>3</sub>)<sub>2</sub>", "Ca(HCO<sub>3</sub>)<sub>2</sub>", "Mg(CO<sub>3</sub>)<sub>2</sub>"], feedback: "संगमरमर कैल्शियम कार्बोनेट (CaCO₃) का क्रिस्टलीय रूप है।"},
+                    {numb: 58, question: "नीला थोथा(तुतीया) का रासायनिक सूत्र क्‍या है?", answer: "CuSO<sub>4</sub> . 5H<sub>2</sub>O", options: ["CuSO<sub>4</sub> . 7H<sub>2</sub>O", "CuSO<sub>4</sub> . 5H<sub>2</sub>O", "CuSO<sub>4</sub> . 4H<sub>2</sub>O", "CuSO<sub>4</sub> . 10H<sub>2</sub>O"], feedback: "नीला थोथा का रासायनिक नाम कॉपर सल्फेट पेंटाहाइड्रेट (CuSO₄·5H₂O) है।"},
+                    {numb: 59, question: "चीनी का रासायनिक सूत्र क्‍या है?", answer: "C<sub>12</sub>H<sub>22</sub>O<sub>11</sub>", options: ["CH<sub>3</sub>COOH", "C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>", "C<sub>12</sub>H<sub>22</sub>O<sub>11</sub>", "CH<sub>3</sub>CHO"], feedback: "चीनी (सुक्रोज) का रासायनिक सूत्र C₁₂H₂₂O₁₁ होता है। (विकल्प 'ग' से H₂O हटा दिया गया है)"},
+                    {numb: 60, question: "टूथ पेस्‍ट कैसा होता है?", answer: "क्षारीय", options: ["अम्‍लीय", "क्षारीय", "उदासीन", "इनमें से सभी"], feedback: "यह प्रश्न दोहराया गया है। टूथपेस्ट क्षारीय होता है।"}
+                ]
+            }
+        },
+        "ch3": {
+            "name": "Ch 3. धातु एवं अधातु",
+            "parts": {
+                "part1": [
+                    {numb: 1, question: "स्‍कूल की घंटी धातु की बनी होती है, क्‍योंकि यह-", answer: "सोनोरस है", options: ["सोनोरस है", "चालक है", "तन्‍य है", "आघातवर्ध्‍य है"], feedback: "धातुएं टकराने पर ध्वनि उत्पन्न करती हैं। इस गुण को ध्वानिकता या सोनोरस कहते हैं, इसी कारण घंटी धातु की बनती है।"},
+                    {numb: 2, question: "कौन-सा अधातु कमरे के तापमान पर तरल अवस्‍था में पाया जाता है?", answer: "ब्रोमीन", options: ["मरकरी(पारा)", "ब्रोमीन", "सल्‍फर", "सोडियम"], feedback: "ब्रोमीन (Br) एकमात्र अधातु है जो कमरे के तापमान पर द्रव अवस्था में होता है। मरकरी (पारा) एक धातु है।"},
+                    {numb: 3, question: "अधातुएँ आवर्त सारणी में किधर पायी जाती हैं-", answer: "दायीं ओर", options: ["दायीं ओर", "बायीं ओर", "केन्‍द्र में", "इनमें से कोई नहीं"], feedback: "आवर्त सारणी में अधातुएं आमतौर पर दाईं ओर (p-ब्लॉक) में स्थित होती हैं।"},
+                    {numb: 4, question: "निम्‍न में कौन अधातुएँ हैं?", answer: "H", options: ["H", "Zn", "Mg", "Fe"], feedback: "हाइड्रोजन (H) एक अधातु है, जबकि जिंक (Zn), मैग्नीशियम (Mg), और आयरन (Fe) धातुएं हैं।"},
+                    {numb: 5, question: "निम्‍न में कौन-सी धातु तार के रूप में उपलब्‍ध है?", answer: "कॉपर", options: ["कॉपर", "मैग्‍नीशियम", "कैल्सियम", "लेड"], feedback: "कॉपर (तांबा) अत्यधिक तन्य होता है और इसका उपयोग व्यापक रूप से बिजली के तार बनाने में किया जाता है।"},
+                    {numb: 6, question: "इनमें से कौन-सी अधातु चमकीला है?", answer: "आयोडीन", options: ["सल्‍फर", "कार्बन", "आयोडीन", "ब्रोमीन"], feedback: "आमतौर पर अधातुएं चमकीली नहीं होतीं, लेकिन आयोडीन एक अपवाद है जिसमें धात्विक चमक होती है।"},
+                    {numb: 7, question: "ग्रेफाइट कार्बन का एक अपरूप है जो-", answer: "मुलायम है", options: ["मुलायम है", "कठोर है", "द्रव है", "गैस है"], feedback: "ग्रेफाइट मुलायम और चिकना होता है, जबकि हीरा कार्बन का सबसे कठोर अपरूप है।"},
+                    {numb: 8, question: "निम्‍नलिखित में से किसे चाकू से काटा जा सकता है?", answer: "लिथियम", options: ["लिथियम", "कैल्सियम", "कॉपर", "आयरन"], feedback: "लिथियम, सोडियम और पोटेशियम जैसी क्षार धातुएं इतनी मुलायम होती हैं कि उन्हें चाकू से काटा जा सकता है।"},
+                    {numb: 9, question: "सिलिका क्‍या है?", answer: "उपधातु", options: ["धातु", "अधातु", "उपधातु", "इनमें से कोई नहीं"], feedback: "सिलिकॉन (सिलिका नहीं) एक उपधातु (Metalloid) है, जिसमें धातु और अधातु दोनों के गुण होते हैं।"},
+                    {numb: 10, question: "निम्‍न में से कौन-सा उपधातु है?", answer: "Ge", options: ["Zn", "Ca", "Ge", "C"], feedback: "जर्मेनियम (Ge) एक उपधातु है। Zn और Ca धातु हैं, जबकि C अधातु है।"},
+                    {numb: 11, question: "हीरा और ग्रेफाइट में कौन विद्युत का सुचालक है?", answer: "ग्रेफाइट", options: ["हीरा", "हीरा और ग्रेफाइट", "ग्रेफाइट", "कार्बन"], feedback: "ग्रेफाइट में मुक्त इलेक्ट्रॉन होने के कारण यह विद्युत का सुचालक होता है, जबकि हीरा कुचालक है।"},
+                    {numb: 12, question: "कार्बन का कौन-सा अपरूप अधिक कठोर होता है?", answer: "हीरा", options: ["ग्रेफाइट", "काजल", "हीरा", "कोयला"], feedback: "हीरा ज्ञात प्राकृतिक पदार्थों में सबसे कठोर पदार्थ है।"},
+                    {numb: 13, question: "हीरा का गलनांक तथा क्‍वथनांक होते हैं-", answer: "उच्‍च", options: ["निम्‍न", "माध्‍यम", "उच्‍च", "इनमें से कोई नहीं"], feedback: "हीरे में मजबूत सहसंयोजी बंधों के कारण इसका गलनांक और क्वथनांक बहुत उच्च होता है।"},
+                    {numb: 14, question: "लोहे की परमाणु संख्‍या है-", answer: "26", options: ["23", "26", "25", "24"], feedback: "लोहे (Iron - Fe) का परमाणु क्रमांक 26 है।"},
+                    {numb: 15, question: "निम्‍नलिखित में किस धातु को चाकू से आसानी से काटा जा सकता है?", answer: "Na", options: ["Al", "Na", "Mg", "Cu"], feedback: "सोडियम (Na) एक क्षार धातु है और बहुत मुलायम होती है।"}
+                ],
+                "part2": [
+                    {numb: 16, question: "निम्‍नलिखित में कौन विद्युत का सुचालक है?", answer: "ग्रेफाइट", options: ["सल्‍फर", "क्‍लोरीन", "ग्रेफाइट", "आयोडीन"], feedback: "यह प्रश्न दोहराया गया है। ग्रेफाइट अधातु होते हुए भी विद्युत का सुचालक है।"},
+                    {numb: 17, question: "एक्‍वारेजिया किन दो अम्‍लों का ताजा मिश्रण है?", answer: "सांद्र हाइड्रोक्‍लोरिक अम्‍ल और सांद्र नाइट्रिक अम्‍ल(3 : 1)", options: ["सांद्र हाइड्रोक्‍लोरिक अम्‍ल और सांद्र नाइट्रिक अम्‍ल(3 : 1)", "सांद्र सल्‍फ्यूरिक अम्‍ल और सांद्र नाइट्रिक अम्‍ल", "सांद्र एसिटीक अम्‍ल और सांद्र सल्‍फ्यूरिक अम्‍ल", "सांद्र ऑक्‍जेलिक अम्‍ल और सांद्र नाइट्रिक अम्‍ल"], feedback: "एक्वारेजिया (अम्लराज) 3 भाग सांद्र HCl और 1 भाग सांद्र HNO₃ का मिश्रण होता है, जो सोना और प्लेटिनम को भी गला सकता है।"},
+                    {numb: 18, question: "धातुएँ उष्‍मा तथा विद्युत की होती हैं-", answer: "चालक", options: ["अचालक", "चालक", "‘क’ और ‘ख’ दोनों", "इनमें से कोई नहीं"], feedback: "मुक्त इलेक्ट्रॉनों की उपस्थिति के कारण धातुएं ऊष्मा और विद्युत की अच्छी चालक होती हैं।"},
+                    {numb: 19, question: "कुछ धातु के साथ हाइड्रोजन संयोग कर धातु के क्‍या बनाते हैं?", answer: "हाइड्राइड", options: ["हाइड्राइड", "ऑक्‍साइड", "‘क’ और ‘ख’ दोनों नहीं", "इनमें से सभी"], feedback: "जब धातुएं हाइड्रोजन से संयोग करती हैं तो वे आयनिक हाइड्राइड बनाती हैं।"},
+                    {numb: 20, question: "धातु के ऑक्‍साइड जल में घुलकर क्‍या बनाते हैं?", answer: "क्षार", options: ["भस्‍म", "क्षार", "लवण", "इनमें से कोई नहीं"], feedback: "अधिकांश धात्विक ऑक्साइड क्षारीय प्रकृति के होते हैं और जल में घुलकर क्षार बनाते हैं (जैसे Na₂O + H₂O → 2NaOH)।"},
+                    {numb: 21, question: "धातुओं के ऑक्‍साइडों को क्‍या कहा जाता है?", answer: "भस्म", options: ["क्षार", "भस्म", "लवण", "कोई नहीं"], feedback: "धातुओं के ऑक्साइड सामान्यतः क्षारीय होते हैं, जिन्हें भस्म (Base) भी कहा जाता है। (विकल्प 'ख' भस्म होना चाहिए)"},
+                    {numb: 22, question: "कौन-सी धातु है जो अधिक ताप पर भी ऑक्‍सीजन से अभिक्रिया नहीं करती है?", answer: "सोना", options: ["लोहा", "ऐलुमिनियम", "सोना", "पोटेशियम"], feedback: "सोना, प्लेटिनम जैसी उत्कृष्ट धातुएं बहुत कम अभिक्रियाशील होती हैं और ऑक्सीजन से अभिक्रिया नहीं करतीं।"},
+                    {numb: 23, question: "कौन-सी धातु जल के साथ अभिक्रिया करती है?", answer: "पोटेशियम", options: ["सोना", "लेड", "सिल्‍वर", "पोटेशियम"], feedback: "पोटेशियम और सोडियम जैसी धातुएं ठंडे जल के साथ भी तेजी से अभिक्रिया करती हैं।"},
+                    {numb: 24, question: "इनमें से कौन-सी धातु द्रव अवस्‍था में पायी जाती है?", answer: "मरकरी", options: ["सिल्‍कॉन", "चाँदी", "लोहा", "मरकरी"], feedback: "मरकरी (पारा) एकमात्र धातु है जो कमरे के तापमान पर द्रव अवस्था में पाई जाती है।"},
+                    {numb: 25, question: "मैग्‍नीशियम के दहन से जो उत्‍पादक बनते हैं वह-", answer: "क्षारीय है", options: ["क्षारीय है", "अम्‍लीय है", "उदासीन है", "इनमें से सभी उत्तर सही हैं"], feedback: "मैग्नीशियम के दहन से मैग्नीशियम ऑक्साइड (MgO) बनता है, जो एक क्षारीय ऑक्साइड है।"},
+                    {numb: 26, question: "निम्‍नलिखित में किस विलयन का उपयोग दीवारों की सफेदी करने के लिए किया जाता है?", answer: "Ca(OH)<sub>2</sub>", options: ["Ca(HCO<sub>3</sub>)<sub>2</sub>", "Ca(OH)<sub>2</sub>", "NaOH", "Na(HCO<sub>3</sub>)"], feedback: "बुझे हुए चूने (कैल्शियम हाइड्रॉक्साइड - Ca(OH)₂) का उपयोग दीवारों पर सफेदी के लिए किया जाता है।"},
+                    {numb: 27, question: "निम्‍नलिखित में से कौन सा बुझा हुआ चूना है?", answer: "Ca(OH)<sub>2</sub>", options: ["CaO", "Ca(OH)<sub>2</sub>", "CaCO<sub>3</sub>", "Ca"], feedback: "यह प्रश्न दोहराया गया है। बुझा हुआ चूना Ca(OH)₂ है।"},
+                    {numb: 28, question: "जस्‍ता और तनु हाइड्रोक्‍लोरिक अम्‍ल की अभिक्रिया के फलस्‍वरूप निम्‍नांकित में कौन-सी गैस बनती है?", answer: "H<sub>2</sub>", options: ["CO<sub>2</sub>", "N<sub>2</sub>", "H<sub>2</sub>", "SO<sub>2</sub>"], feedback: "जब कोई धातु अम्ल से अभिक्रिया करती है, तो हाइड्रोजन गैस (H₂) निकलती है। (Zn + 2HCl → ZnCl₂ + H₂)"},
+                    {numb: 29, question: "जब सोडियम हाइड्रोक्‍साइड जिंक से अभिक्रिया करता है तो कौन-सा उत्‍पाद बनाता है?", answer: "Na<sub>2</sub>ZnO<sub>2</sub> + H<sub>2</sub>", options: ["Na<sub>2</sub>ZnO + H<sub>2</sub>", "NaZnO<sub>2</sub> + H<sub>2</sub>", "NaOZn + H<sub>2</sub>", "Na<sub>2</sub>ZnO<sub>2</sub> + H<sub>2</sub>"], feedback: "जिंक उभयधर्मी धातु है और क्षार से अभिक्रिया कर सोडियम जिंकेट (Na₂ZnO₂) और हाइड्रोजन गैस बनाती है। (विकल्प 'घ' सही है)"},
+                    {numb: 30, question: "कॉपर सल्‍फेट के नीला विलयन में Zn डालने पर जिंक सल्‍फेट का कैसा लवण बनता है?", answer: "वर्णहीन", options: ["नीला", "पीला", "वर्णहीन", "इनमें से कोई नहीं"], feedback: "जिंक, कॉपर से अधिक अभिक्रियाशील है, इसलिए वह कॉपर सल्फेट विलयन से कॉपर को विस्थापित कर देता है और रंगहीन जिंक सल्फेट बनाता है।"}
+                ],
+                "part3": [
+                    {numb: 31, question: "जिंक तथा सल्‍फ्यूरिक अम्‍ल के बीच अभिक्रिया से निम्‍नलिखित में से कौन सी गैस निकलती है?", answer: "H<sub>2</sub>", options: ["O<sub>2</sub>", "CO<sub>2</sub>", "H<sub>2</sub>", "N<sub>2</sub>"], feedback: "धातु (जिंक) और अम्ल (सल्फ्यूरिक अम्ल) की अभिक्रिया से लवण (जिंक सल्फेट) और हाइड्रोजन गैस बनती है।"},
+                    {numb: 32, question: "ऑक्‍सीजन की संयोजकता है", answer: "2", options: ["1", "0", "2", "3"], feedback: "ऑक्सीजन का परमाणु क्रमांक 8 है (इलेक्ट्रॉनिक विन्यास 2, 6)। अष्टक पूरा करने के लिए यह 2 इलेक्ट्रॉन ग्रहण करता है, इसलिए इसकी संयोजकता 2 है।"},
+                    {numb: 33, question: "निम्‍नांकित में कौन सबसे अधिक अभिक्रियाशील है?", answer: "Cu", options: ["Cu", "Hg", "Ag", "Au"], feedback: "दिए गए विकल्पों में कॉपर (Cu) सबसे अधिक अभिक्रियाशील है। अभिक्रियाशीलता का क्रम है: Cu > Hg > Ag > Au।"},
+                    {numb: 34, question: "निम्‍न में कौन अधातु विद्युत का सुचालक है?", answer: "ग्रेफाइट", options: ["ग्रेफाइट", "कॉपर", "हीरा", "सल्‍फर"], feedback: "यह प्रश्न दोहराया गया है। ग्रेफाइट एक अधातु है जो विद्युत का चालन करता है।"},
+                    {numb: 35, question: "निम्‍नांकित में कौन उपधातु है?", answer: "Sb", options: ["Fe", "Cu", "Ni", "Sb"], feedback: "एंटीमनी (Sb) एक उपधातु है। Fe, Cu, और Ni संक्रमण धातुएं हैं।"},
+                    {numb: 36, question: "अधातु के ऑक्‍साइड जल में घुलकर बनाता है-", answer: "अम्‍ल", options: ["अम्‍ल", "क्षार", "लवण", "कोई नहीं"], feedback: "अधात्विक ऑक्साइड सामान्यतः अम्लीय प्रकृति के होते हैं और जल में घुलकर अम्ल बनाते हैं (जैसे CO₂ + H₂O → H₂CO₃)।"},
+                    {numb: 37, question: "निम्‍न में से किस धातु का गलनांक सबसे कम है?", answer: "Na", options: ["Al", "Na", "Cu", "Fe"], feedback: "सोडियम (Na) का गलनांक (97.8°C) दिए गए विकल्पों में सबसे कम है क्योंकि इसमें धात्विक बंध कमजोर होते हैं।"},
+                    {numb: 38, question: "निम्‍नलिखित में कौन आयनिक यौगिक है?", answer: "KCL", options: ["HCN", "CCL<sub>4</sub>", "KCL", "CO<sub>2</sub>"], feedback: "पोटेशियम क्लोराइड (KCl) एक धातु (K) और एक अधातु (Cl) के बीच इलेक्ट्रॉन के स्थानांतरण से बनता है, इसलिए यह एक आयनिक यौगिक है।"},
+                    {numb: 39, question: "विद्युत अपघटन में इलेक्‍ट्रॉन मुक्‍त होता है-", answer: "एनोड पर", options: ["एनोड पर", "कैथोड पर", "दोनों पर", "इनमें से कोई नहीं"], feedback: "विद्युत अपघटन में एनोड (धनात्मक इलेक्ट्रोड) पर ऑक्सीकरण होता है, जहाँ ऋणायन इलेक्ट्रॉन त्यागकर मुक्त होते हैं।"},
+                    {numb: 40, question: "विद्युत अपघटनी परिष्‍करण में अशुद्ध धातु को बनाया जाता है-", answer: "एनोड", options: ["एनोड", "कैथोड", "अपघट्य", "इनमें से सभी"], feedback: "विद्युत अपघटनी परिष्करण में, अशुद्ध धातु की छड़ को एनोड बनाया जाता है, जहाँ से शुद्ध धातु घुलकर कैथोड पर जमा होती है।"},
+                    {numb: 41, question: "बॉक्‍साइट निम्‍नलिखित में किस धातु का अयस्‍क है?", answer: "एलुमीनियम", options: ["मैग्‍नीशियम", "सोडियम", "एलुमीनियम", "बेरियम"], feedback: "बॉक्साइट (Al₂O₃·2H₂O) एल्युमिनियम का मुख्य अयस्क है।"},
+                    {numb: 42, question: "सक्रियता श्रेणी में सबसे क्रियाशील धातु है-", answer: "Na", options: ["Au", "Na", "Hg", "Cu"], feedback: "दिए गए विकल्पों में सोडियम (Na) सबसे अधिक क्रियाशील धातु है।"},
+                    {numb: 43, question: "निम्‍नलिखित में कौन अधिक अभिक्रियाशील है?", answer: "Cu", options: ["Cu", "Hg", "Ag", "Au"], feedback: "यह प्रश्न दोहराया गया है। दिए गए विकल्पों में कॉपर (Cu) सबसे अधिक अभिक्रियाशील है।"},
+                    {numb: 44, question: "क्रायोलाइट अयस्‍क है-", answer: "एल्‍युमिनियम का", options: ["ताँबा का", "लोहा का", "मैग्‍नीशियम का", "एल्‍युमिनियम का"], feedback: "क्रायोलाइट (Na₃AlF₆) एल्युमिनियम का एक अयस्क है, जो बॉक्साइट के गलनांक को कम करने में मदद करता है।"},
+                    {numb: 45, question: "सीसा और टीन की मिश्रधातु को कहते हैं", answer: "सोल्‍डर", options: ["सोल्‍डर", "स्‍टील", "गन मेटल", "उपधातु"], feedback: "सोल्डर, सीसा (लेड) और टिन का एक मिश्रधातु है जिसका उपयोग धातुओं को टांका लगाने में किया जाता है।"}
+                ],
+                "part4": [
+                    {numb: 46, question: "पीतल है-", answer: "मिश्र धातु", options: ["धातु", "अधातु", "मिश्र धातु", "उपधातु"], feedback: "पीतल, कॉपर (Cu) और जिंक (Zn) का एक मिश्रधातु (Alloy) है।"},
+                    {numb: 47, question: "लोहे को संक्षारित होने से बचाने के लिए उसकी सतह पर किसका लेप चढ़ाना लाभकारी है?", answer: "यशद लेपन द्वारा", options: ["क्रोमियम लेपन द्वारा", "एनोडीकरण द्वारा", "पेंट करके", "यशद लेपन द्वारा"], feedback: "लोहे पर जिंक की परत चढ़ाने की प्रक्रिया को यशदलेपन (Galvanization) कहते हैं, जो उसे जंग से बचाता है।"},
+                    {numb: 48, question: "ऐलुमिनियम पर मोटी ऑक्‍साइड की परत बनाने की प्रक्रिया कहलाती है-", answer: "एनोडीकरण", options: ["जस्‍तीकरण", "एनोडीकरण", "समृद्धिकरण", "इनमें से कोई नहीं"], feedback: "एल्युमिनियम पर एल्युमिनियम ऑक्साइड की मोटी, सुरक्षात्मक परत बनाने की प्रक्रिया को एनोडीकरण (Anodizing) कहते हैं।"},
+                    {numb: 49, question: "लोहे के फ्राइंग पैन को जंग से बचाने के लिए निम्‍न में से कौन-सी विधि उपयुक्‍त है?", answer: "जिंक की परत चढ़ाकर", options: ["ग्रीज लगाकर", "पेंट लगाकर", "जिंक की परत चढ़ाकर", "इनमें से सभी"], feedback: "फ्राइंग पैन को गर्म किया जाता है, जिससे ग्रीस और पेंट जल सकते हैं। इसलिए, जिंक की परत चढ़ाना (यशदलेपन) सबसे उपयुक्त विधि है।"},
+                    {numb: 50, question: "स्‍टेनलेस स्‍टील में लोहा एवं कार्बन के अलावे अन्‍य तत्‍व रहते हैं", answer: "निकेल एवं क्रोमियम", options: ["एल्‍युमिनियम एवं लेड", "चाँदी एवं नि‍केल", "निकेल एवं क्रोमियम", "मैंगनीज एवं क्रोमियम"], feedback: "स्टेनलेस स्टील, लोहा और कार्बन के साथ निकेल और क्रोमियम का मिश्रधातु है, जो इसे जंगरोधी बनाता है।"}
+                ]
+            }
+        },
+         "ch4": {
+            "name": "Ch 4. कार्बन एवं उसके यौगिक",
+            "parts": {
+                "part1": [
+                    {numb: 1, question: "कार्बन के दो अपरूप के अलावा तीसरा अपरूप का नाम बतावें-", answer: "फुलेरीन कार्बन", options: ["हीरा", "ग्रेफाइट", "फुलेरीन कार्बन", "इनमें से सभी सत्‍य हैं"], feedback: "कार्बन के मुख्य क्रिस्टलीय अपरूप हीरा, ग्रेफाइट और फुलरीन (बकमिनस्टरफुलरीन) हैं।"},
+                    {numb: 2, question: "हीरा और ग्रेफाइट कार्बन के क्‍या हैं?", answer: "अपरूप", options: ["समावयवी", "समस्‍थानिक", "बहुलक", "अपरूप"], feedback: "अपरूप एक ही तत्व के भिन्न-भिन्न रूप होते हैं जिनके भौतिक गुण अलग लेकिन रासायनिक गुण समान होते हैं।"},
+                    {numb: 3, question: "निम्‍नलिखित में कौन समावयवी है?", answer: "C<sub>2</sub>H<sub>5</sub>OH और CH<sub>3</sub>OCH<sub>3</sub>", options: ["C<sub>2</sub>H<sub>6</sub> और C<sub>6</sub>H<sub>6</sub>", "C<sub>5</sub>H<sub>10</sub> और C<sub>2</sub>H<sub>12</sub>", "C<sub>2</sub>H<sub>5</sub>OH और CH<sub>3</sub>OCH<sub>3</sub>", "CH<sub>4</sub> और C<sub>2</sub>H<sub>6</sub>"], feedback: "समावयवी (Isomers) वे यौगिक होते हैं जिनका आणविक सूत्र समान लेकिन संरचना भिन्न होती है। इथेनॉल (C₂H₅OH) और डाइमिथाइल ईथर (CH₃OCH₃) दोनों का सूत्र C₂H₆O है।"},
+                    {numb: 4, question: "निम्‍न में कौन सहसंयोजी यौगिक है?", answer: "CH<sub>4</sub>", options: ["CH<sub>4</sub>", "NaCl", "CaCl<sub>2</sub>", "Na<sub>2</sub>O"], feedback: "मीथेन (CH₄) में कार्बन और हाइड्रोजन के बीच इलेक्ट्रॉनों की साझेदारी से सहसंयोजी बंध बनते हैं। अन्य विकल्प आयनिक यौगिक हैं।"},
+                    {numb: 5, question: "कार्बन क्‍या है?", answer: "अधातु", options: ["धातु", "अधातु", "उपधातु", "इनमें से कोई नहीं"], feedback: "कार्बन एक अधातु है।"},
+                    {numb: 6, question: "ऑक्‍सीजन के दो परमाणुओं के बीच कितने आबंध पाए जाते हैं?", answer: "दो", options: ["एक", "दो", "तीन", "कोई आबंध नहीं"], feedback: "ऑक्सीजन अणु (O₂) में, दोनों ऑक्सीजन परमाणु एक द्वि-आबंध (Double Bond) से जुड़े होते हैं।"},
+                    {numb: 7, question: "रबर निम्‍न में किसका बहुलक है?", answer: "आइसोप्रीन", options: ["एथिलीन", "ऐसीटिलीन", "आइसोप्रीन", "प्रोपीन"], feedback: "प्राकृतिक रबर आइसोप्रीन का बहुलक (Polymer) है।"},
+                    {numb: 8, question: "नाइट्रोजन अणु में कितने सहसंयोजक बंधन होते हैं?", answer: "3", options: ["1", "2", "3", "4"], feedback: "नाइट्रोजन अणु (N₂) में, दोनों नाइट्रोजन परमाणु एक त्रि-आबंध (Triple Bond) से जुड़े होते हैं।"},
+                    {numb: 9, question: "हाइड्रोजन के दो परमाणुओं के बीच किस प्रकार का बंध है?", answer: "एकल बंध", options: ["एकल बंध", "द्विआबंध", "त्रिआबंध", "चतु:आबंध"], feedback: "हाइड्रोजन अणु (H₂) में, दोनों हाइड्रोजन परमाणु एक एकल बंध (Single Bond) से जुड़े होते हैं।"},
+                    {numb: 10, question: "कार्बन की परमाणु संख्‍या है", answer: "6", options: ["6", "8", "9", "11"], feedback: "कार्बन का परमाणु क्रमांक 6 है।"},
+                    {numb: 11, question: "इथेन के एक अणु में कितने सह-संयोजक बंधन हैं?", answer: "7", options: ["2", "4", "6", "7"], feedback: "इथेन (C₂H₆) की संरचना में एक C-C बंध और छह C-H बंध होते हैं, कुल मिलाकर 7 सह-संयोजक बंधन।"},
+                    {numb: 12, question: "अमोनिया के अणु में नाइट्रोजन एवं हाइड्रोजन के परमाणुओं की संख्‍या का अनुपात है", answer: "1 : 3", options: ["3 : 1", "2 : 1", "1 : 2", "1 : 3"], feedback: "अमोनिया का सूत्र NH₃ है, जिसमें नाइट्रोजन का एक परमाणु और हाइड्रोजन के तीन परमाणु होते हैं। अतः अनुपात 1:3 है।"},
+                    {numb: 13, question: "कौन-सा कार्बन यौगिक सबसे अधिक अभिक्रियाशील है?", answer: "C<sub>2</sub>H<sub>4</sub>", options: ["CH<sub>4</sub>", "C<sub>2</sub>H<sub>6</sub>", "C<sub>2</sub>H<sub>4</sub>", "C<sub>3</sub>H<sub>8</sub>"], feedback: "एथीन (C₂H₄) एक असंतृप्त हाइड्रोकार्बन है जिसमें द्वि-आबंध होता है, जो संतृप्त हाइड्रोकार्बन (जैसे मीथेन, इथेन) के एकल बंध से अधिक अभिक्रियाशील होता है।"},
+                    {numb: 14, question: "प्रथम कार्बनिक यौगिक यूरिया का सांश्‍लेषण किसने किया था?", answer: "वोहलर ने", options: ["कोल्‍वे ने", "वोहलर ने", "वर्जिलियस ने", "इनमें से कोई नहीं"], feedback: "फ्रेडरिक वोहलर ने 1828 में अकार्बनिक पदार्थ अमोनियम साइनेट से यूरिया का संश्लेषण कर 'जैव शक्ति सिद्धांत' को गलत साबित किया।"},
+                    {numb: 15, question: "कैल्सियम कार्बाइड जल के साथ अभिक्रिया कर देता है-", answer: "एथाइन", options: ["मिथेन", "एथेन", "एथीन", "एथाइन"], feedback: "कैल्शियम कार्बाइड (CaC₂) जल से अभिक्रिया करके एसिटिलीन (एथाइन - C₂H₂) गैस बनाता है।"}
+                ],
+                "part2": [
+                    {numb: 16, question: "–CHO अभिक्रिया मूलक को कहते हैं-", answer: "एल्डिहाइड", options: ["एल्डिहाइड", "एल्‍कोहल", "कीटोन", "इनमें से कोई नहीं"], feedback: "-CHO एल्डिहाइड प्रकार्यात्मक समूह है।"},
+                    {numb: 17, question: "–COOH अभिक्रियाशील मूलक को क्‍या कहते हैं-", answer: "अम्‍ल", options: ["कीटोन", "एल्डिहाइड", "अम्‍ल", "इथर"], feedback: "-COOH कार्बोक्सिलिक अम्ल प्रकार्यात्मक समूह है।"},
+                    {numb: 18, question: "ग्‍लूकोज के एक अणु में ऑक्‍सीजन के कितने परमाणु होते हैं?", answer: "6", options: ["4", "6", "8", "12"], feedback: "ग्लूकोज का सूत्र C₆H₁₂O₆ है, जिसमें ऑक्सीजन के 6 परमाणु होते हैं।"},
+                    {numb: 19, question: "निम्‍न में से किस हाइड्रोकार्बन के तीन आबंध हैं?", answer: "C<sub>3</sub>H<sub>4</sub>", options: ["CH<sub>4</sub>", "C<sub>2</sub>H<sub>6</sub>", "C<sub>3</sub>H<sub>4</sub>", "C<sub>3</sub>H<sub>8</sub>"], feedback: "C₃H₄ (प्रोपाइन) एक एल्काइन है, जिसका सामान्य सूत्र CnH2n-2 होता है और इसमें एक त्रि-आबंध होता है।"},
+                    {numb: 20, question: "हाइड्रोकार्बन कौन है?", answer: "C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>", options: ["H<sub>2</sub>O", "C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>", "CO<sub>2</sub>", "HNO<sub>3</sub>"], feedback: "हाइड्रोकार्बन केवल कार्बन और हाइड्रोजन से बने यौगिक होते हैं। दिए गए विकल्पों में कोई भी शुद्ध हाइड्रोकार्बन नहीं है, लेकिन ग्लूकोज (C₆H₁₂O₆) एक कार्बोहाइड्रेट है जो कार्बनिक यौगिक का उदाहरण है। प्रश्न सटीक नहीं है।"},
+                    {numb: 21, question: "कार्बन और हाइड्रोजन से बने यौगिक को क्‍या कहते हैं?", answer: "हाइड्रोकार्बन", options: ["एल्केन", "कीटोन", "हाइड्रोकार्बन", "इनमें से कोई नहीं"], feedback: "केवल कार्बन और हाइड्रोजन परमाणुओं से बने यौगिकों को हाइड्रोकार्बन कहा जाता है। (विकल्प 'क' एल्केन होना चाहिए)"},
+                    {numb: 22, question: "निम्‍न में से कौन-सा असंतृप्‍त हाइड्रोकार्बन है?", answer: "C<sub>2</sub>H<sub>4</sub>", options: ["CH<sub>4</sub>", "C<sub>2</sub>H<sub>6</sub>", "C<sub>2</sub>H<sub>4</sub>", "इनमें से सभी"], feedback: "एथीन (C₂H₄) में कार्बन-कार्बन के बीच द्वि-आबंध होता है, इसलिए यह एक असंतृप्त हाइड्रोकार्बन है। मीथेन और इथेन संतृप्त हैं।"},
+                    {numb: 23, question: "कार्बोनिल ग्रुप प्रतिकारक कौन हैं?", answer: ">CO", options: ["–CHO", ">CO", "–COOH", "-O-"], feedback: ">CO समूह को कार्बोनिल समूह कहा जाता है, जो एल्डिहाइड और कीटोन दोनों में पाया जाता है।"},
+                    {numb: 24, question: "एल्‍काइन का सामान्‍य सूत्र है-", answer: "C<sub>n</sub>H<sub>2n-2</sub>", options: ["C<sub>n</sub>H<sub>2n</sub>", "C<sub>n</sub>H<sub>2n-1</sub>", "C<sub>n</sub>H<sub>2n+2</sub>", "C<sub>n</sub>H<sub>2n-2</sub>"], feedback: "एल्काइन (त्रि-आबंध वाले) का सामान्य सूत्र CnH2n-2 होता है।"},
+                    {numb: 25, question: "एथीन का सूत्र है-", answer: "C<sub>2</sub>H<sub>4</sub>", options: ["C<sub>2</sub>H<sub>6</sub>", "CH<sub>4</sub>", "C<sub>2</sub>H<sub>4</sub>", "C<sub>2</sub>H<sub>2</sub>"], feedback: "एथीन (एक एल्कीन) का सूत्र C₂H₄ है। (विकल्प 'घ' C₂H₂ होना चाहिए)"},
+                    {numb: 26, question: "कौन-सा हाइड्रोकार्बन सबसे सरल यौगिक है?", answer: "मिथेन", options: ["मिथेन", "इथेन", "प्रोपेन", "ब्‍यूटेन"], feedback: "मीथेन (CH₄), जिसमें केवल एक कार्बन परमाणु होता है, सबसे सरल हाइड्रोकार्बन है।"},
+                    {numb: 27, question: "प्रोपेनोन(C<sub>3</sub>H<sub>6</sub>O) में कौन समूह है?", answer: "कीटोन समूह", options: ["एल्‍कोहल समूह", "एल्डिहाइड समूह", "कीटोन समूह", "द्विआबंध समूह"], feedback: "प्रोपेनोन एक कीटोन है, जिसमें कार्बोनिल समूह (>CO) कार्बन श्रृंखला के बीच में होता है।"},
+                    {numb: 28, question: "ब्‍यूटेन के कितने समावयवी संभव हैं?", answer: "2", options: ["3", "2", "4", "5"], feedback: "ब्यूटेन (C₄H₁₀) के दो संरचनात्मक समावयवी होते हैं: n-ब्यूटेन और आइसोब्यूटेन (2-मिथाइलप्रोपेन)।"},
+                    {numb: 29, question: "असंतृप्‍त हाइड्रोकार्बन जिनमें कार्बन-कार्बन परमाणु के बीच त्रि-आबंध होते हैं, वे कहलाते हैं", answer: "ऐल्‍काइन", options: ["एल्‍केन", "ऐल्‍काइन", "ऐल्‍कीन", "इनमें से कोई नहीं"], feedback: "त्रि-आबंध युक्त असंतृप्त हाइड्रोकार्बन को एल्काइन कहते हैं।"},
+                    {numb: 30, question: "निम्‍न में कौन योगशील अभिक्रिया प्रदर्शित करता है?", answer: "एथीन", options: ["मिथेन", "एथेन", "प्रोपेन", "एथीन"], feedback: "असंतृप्त हाइड्रोकार्बन (जैसे एथीन) योगशील (Addition) अभिक्रियाएं प्रदर्शित करते हैं, जहाँ द्वि या त्रि-आबंध टूटकर नए परमाणु जुड़ते हैं।"}
+                ],
+                "part3": [
+                    {numb: 31, question: "एल्‍केनो के प्रमुख स्‍त्रोत क्‍या हैं?", answer: "पेट्रोलियम", options: ["कोयला", "गोबर", "पेट्रोलियम", "हरी पत्तियाँ"], feedback: "पेट्रोलियम (कच्चा तेल) एल्केन जैसे संतृप्त हाइड्रोकार्बन का मुख्य स्रोत है।"},
+                    {numb: 32, question: "निम्‍नलिखित में कौन कार्बोक्सिल समूह है?", answer: "–COOH", options: ["–CHO", ">CO", "–COOH", "–O-"], feedback: "कार्बोक्सिल समूह -COOH होता है।"},
+                    {numb: 33, question: "एसिटिक अम्‍ल का IUPAC नाम है-", answer: "एथेनॉइक अम्‍ल", options: ["एथेनॉइक अम्‍ल", "मेथेनॉइक अम्‍ल", "प्रोपेनोन", "इनमें से कोई नहीं"], feedback: "एसिटिक अम्ल (CH₃COOH) में दो कार्बन परमाणु होते हैं, इसलिए इसका IUPAC नाम एथेनॉइक अम्ल है।"},
+                    {numb: 34, question: "ऑक्‍जेलिक अम्‍ल का प्राकृतिक स्‍त्रोत निम्‍नलिखित में कौन है?", answer: "टमाटर", options: ["संतरा", "टमाटर", "सिरका", "इमली"], feedback: "टमाटर में मुख्य रूप से ऑक्जेलिक अम्ल पाया जाता है।"},
+                    {numb: 35, question: "निम्‍न में कौन कमरे के तापक्रम पर द्रव है?", answer: "एथेनॉल", options: ["एथेनॉल", "एथेनॉइक अम्‍ल", "एथीन", "बेंजीन"], feedback: "एथेनॉल (शराब) कमरे के तापमान पर एक द्रव है। एथीन एक गैस है। (प्रश्न संशोधित है)"},
+                    {numb: 36, question: "निम्‍न में कौन एथेनॉइक अम्‍ल का तनु घोल है?", answer: "सिरका", options: ["सिरका", "फॉर्मलिन", "क्‍लोरोफॉर्म", "फिनाइल"], feedback: "सिरका (Vinegar) एथेनॉइक अम्ल (एसिटिक एसिड) का 5-8% जलीय विलयन होता है।"},
+                    {numb: 37, question: "एथेनॉल के क्रियाशील मूलक का सूत्र है", answer: "–OH", options: ["–OH", "–CHO", "–COOH", ">CO"], feedback: "एथेनॉल एक एल्कोहॉल है, और एल्कोहॉल का क्रियाशील मूलक हाइड्रॉक्सिल समूह (–OH) होता है।"},
+                    {numb: 38, question: "एल्‍कोहल में कौन-सा तत्त्‍व उपस्थित नहीं है?", answer: "नाइट्रोजन", options: ["कार्बन", "ऑक्‍सीजन", "हाइड्रोजन", "नाइट्रोजन"], feedback: "एल्कोहॉल कार्बन, हाइड्रोजन और ऑक्सीजन से बने होते हैं। इनमें सामान्यतः नाइट्रोजन नहीं होता।"},
+                    {numb: 39, question: "मेथनॉइक अम्‍ल का सामान्‍य नाम है", answer: "फॉर्मिक अम्‍ल", options: ["फॉर्मिक अम्‍ल", "एसीटीक अम्‍ल", "टारटारिक अम्‍ल", "लैक्‍टीक अम्‍ल"], feedback: "मेथनॉइक अम्ल (HCOOH) को सामान्यतः फॉर्मिक अम्ल कहा जाता है, जो चींटियों के डंक में पाया जाता है।"},
+                    {numb: 40, question: "अपमार्जक द्वारा कपड़े की सफाई अच्‍छी तरह होती है-", answer: "‘क’ और ‘ख’ दोनों", options: ["मृदु जल में", "कठोर जल में", "‘क’ और ‘ख’ दोनों", "किसी में नहीं"], feedback: "अपमार्जक (Detergents) कठोर और मृदु दोनों प्रकार के जल में प्रभावी ढंग से सफाई करते हैं, जबकि साबुन केवल मृदु जल में काम करता है।"}
+                ]
+            }
+        },
+        "ch5": {
+            "name": "Ch 5. तत्त्वों का आवर्ती वर्गीकरण",
+            "parts": {
+                "part1": [
+                    {numb: 1, question: "तत्त्‍वों की आवर्त सारणी के प्रारंभिक विकास में किसका प्रमुख योगदान रहा है?", answer: "मेंडलीफ", options: ["डॉबेराइनर", "मोसले", "मेंडलीफ", "न्‍यूलैंड्स"], feedback: "दिमित्री मेंडलीफ को आवर्त सारणी का जनक माना जाता है क्योंकि उन्होंने सबसे पहले तत्वों को उनके परमाणु द्रव्यमान के आधार पर व्यवस्थित किया था।"},
+                    {numb: 2, question: "न्‍यूलैंड के अष्‍टक सिद्धान्‍त की मुख्‍य कमी क्‍या थी?", answer: "यह केवल हल्‍के तत्त्‍वों के लिए ही ठीक से लागू हो पाया।", options: ["इसमें केवल 86 तत्त्‍व थे।", "यह केवल हल्‍के तत्त्‍वों के लिए ही ठीक से लागू हो पाया।", "इसमें अष्‍टक त्रिक में विभाजित था।", "उपयुक्‍त सभी"], feedback: "न्यूलैंड का अष्टक सिद्धांत केवल कैल्शियम तक के हल्के तत्वों पर ही सही ढंग से लागू होता था।"},
+                    {numb: 3, question: "निम्‍नांकित तत्त्‍वों को उनके अधातु गुण के अनुसार बढ़ते क्रम में सजाएँ: Li, O, C, Be, F", answer: "Li < Be < C < O < F", options: ["F < O < C < Be < Li", "Li < Be < C < O < F", "F < O < C < Li < Be", "F < O < Be < C < Li"], feedback: "एक आवर्त में बाएं से दाएं जाने पर अधातु गुण बढ़ता है। इसलिए क्रम होगा: Li < Be < C < O < F।"},
+                    {numb: 4, question: "आवर्त सारणी में किसी वर्ग में ऊपर से नीचे आने पर तत्त्‍व का धातुई गुण?", answer: "बढ़ता है", options: ["बढ़ता है", "घटता है", "अपरिवर्तित रहता है", "इनमें से कोई नहीं"], feedback: "वर्ग में नीचे जाने पर परमाणु का आकार बढ़ता है और इलेक्ट्रॉन त्यागने की प्रवृत्ति बढ़ती है, जिससे धात्विक गुण बढ़ता है।"},
+                    {numb: 5, question: "वर्ग 1 के तत्त्‍व कहलाते हैं-", answer: "क्षार धातुएँ", options: ["संक्रमण तत्त्‍व", "क्षार धातुएँ", "क्षारीय मृदा धातुएँ", "लैंथेनाइड्स"], feedback: "वर्ग 1 के तत्वों को क्षार धातु (Alkali Metals) कहा जाता है।"},
+                    {numb: 6, question: "द्वितीय आवर्त में तत्त्‍वों के लिए कौन-सा सेल बाह्यतम सेल है?", answer: "L-सेल", options: ["K-सेल", "L-सेल", "M-सेल", "N-सेल"], feedback: "पहले आवर्त के लिए K-शेल और दूसरे आवर्त के लिए L-शेल बाह्यतम कोश होता है।"},
+                    {numb: 7, question: "आधुनिक आवर्त सारणी में समूहों की संख्‍या है-", answer: "18", options: ["7", "8", "9", "18"], feedback: "आधुनिक आवर्त सारणी में 18 ऊर्ध्वाधर स्तंभ हैं, जिन्हें समूह (Groups) कहा जाता है।"},
+                    {numb: 8, question: "सल्‍फर परमाणु की बाह्यतम कक्षा में इलेक्‍ट्रॉनों की संख्‍या कितनी होती है?", answer: "6", options: ["4", "5", "6", "7"], feedback: "सल्फर (S) का परमाणु क्रमांक 16 है, और इसका इलेक्ट्रॉनिक विन्यास 2, 8, 6 है। बाह्यतम कक्षा में 6 इलेक्ट्रॉन होते हैं।"},
+                    {numb: 9, question: "चतुर्थ आवर्त में तत्त्‍वों की संख्‍या है-", answer: "18", options: ["18", "7", "17", "28"], feedback: "चौथे आवर्त में 18 तत्व होते हैं।"},
+                    {numb: 10, question: "आधुनिक आवर्त सारणी के षष्‍टम आवर्त में तत्त्‍वों की संख्‍या होगी-", answer: "32", options: ["7", "18", "32", "10"], feedback: "छठे आवर्त में लैंथेनाइड्स सहित कुल 32 तत्व होते हैं।"},
+                    {numb: 11, question: "आधुनिक आवर्त सारणी बँटी है-", answer: "4 ब्‍लॉक में", options: ["5 ब्‍लॉक में", "3 ब्‍लॉक में", "6 ब्‍लॉक में", "4 ब्‍लॉक में"], feedback: "आधुनिक आवर्त सारणी को s, p, d, और f ब्लॉक में बांटा गया है।"},
+                    {numb: 12, question: "आवर्त में बायीं से दायीं ओर जाने पर तत्त्‍वों की संयोजकता-", answer: "पहले बढ़ती है फिर घटती है", options: ["बढ़ती है", "घटती है", "पहले बढ़ती है फिर घटती है", "इनमें से कोई नहीं"], feedback: "एक आवर्त में बाएं से दाएं जाने पर संयोजकता पहले 1 से 4 तक बढ़ती है, और फिर 3 से 0 तक घटती है। (विकल्प संशोधित)"},
+                    {numb: 13, question: "1 pm(पीकोमीटर) बराबर होता है-", answer: "10<sup>-12</sup> m", options: ["10<sup>-12</sup> m", "10<sup>-10</sup> m", "10<sup>12</sup> m", "10<sup>-6</sup> m"], feedback: "एक पीकोमीटर 10⁻¹² मीटर के बराबर होता है।"},
+                    {numb: 14, question: "अक्रिय तत्त्‍व कौन है?", answer: "हीलियम", options: ["कार्बन", "हीलियम", "सोना", "हाइड्रोजन"], feedback: "हीलियम (He) एक अक्रिय (Noble) गैस है क्योंकि इसका बाह्यतम कोश पूर्ण होता है।"},
+                    {numb: 15, question: "क्‍लोरीन के परमाणु की बाह्यतम कक्षा में इलेक्‍ट्रॉनों की संख्‍या कितनी होती है?", answer: "7", options: ["5", "6", "7", "8"], feedback: "क्लोरीन (Cl) का परमाणु क्रमांक 17 है, और इसका इलेक्ट्रॉनिक विन्यास 2, 8, 7 है। बाह्यतम कक्षा में 7 इलेक्ट्रॉन होते हैं।"}
+                ],
+                "part2": [
+                    {numb: 16, question: "आवर्त सारणी के शून्‍य समूह का तत्त्‍व है-", answer: "He", options: ["H", "He", "CO<sub>2</sub>", "Cl<sub>2</sub>"], feedback: "शून्य समूह (वर्ग 18) के तत्वों को अक्रिय गैसें कहते हैं, जैसे हीलियम (He)।"},
+                    {numb: 17, question: "अभी तक ज्ञात तत्त्‍वों की संख्‍या क्‍या है?", answer: "118", options: ["118", "103", "98", "93"], feedback: "वर्तमान में कुल 118 तत्वों की खोज और पुष्टि हो चुकी है।"},
+                    {numb: 18, question: "निम्‍न में कौन क्षार धातु नहीं है?", answer: "Mg", options: ["Li", "Na", "Mg", "Rb"], feedback: "मैग्नीशियम (Mg) वर्ग 2 का तत्व है और इसे क्षारीय मृदा धातु कहते हैं, यह क्षार धातु नहीं है।"},
+                    {numb: 19, question: "Ne की परमाणु संख्‍या 10 है तो इसकी आवर्त संख्‍या होगी", answer: "2", options: ["3", "8", "2", "18"], feedback: "नियॉन (Ne) का इलेक्ट्रॉनिक विन्यास 2, 8 है। इसमें दो कोश (K और L) हैं, इसलिए यह दूसरे आवर्त में है।"},
+                    {numb: 20, question: "हीलियम परमाणु के बाहरी कक्षा में कितने इलेक्‍ट्रॉन रहते हैं?", answer: "2", options: ["1", "2", "3", "4"], feedback: "हीलियम का परमाणु क्रमांक 2 है और इसकी एकमात्र कक्षा (K-शेल) में 2 इलेक्ट्रॉन होते हैं, जो कि पूर्ण है।"},
+                    {numb: 21, question: "यदि किसी तत्त्‍व की परमाणु संख्‍या 12 है, तो उसकी संयोजकता क्‍या होगी?", answer: "2", options: ["1", "2", "3", "4"], feedback: "परमाणु संख्या 12 वाला तत्व मैग्नीशियम (Mg) है, जिसका विन्यास 2, 8, 2 है। यह अष्टक पूरा करने के लिए 2 इलेक्ट्रॉन त्यागता है, इसलिए इसकी संयोजकता 2 है।"},
+                    {numb: 22, question: "धात्विक अभिलक्षण आवर्त में-", answer: "घटता है", options: ["घटता है", "बढ़ता है", "स्थिर रहता है", "कभी घटता है और कभी बढ़ता है"], feedback: "एक आवर्त में बाएं से दाएं जाने पर, नाभिकीय आवेश बढ़ता है और इलेक्ट्रॉन त्यागने की प्रवृत्ति कम होती है, जिससे धात्विक गुण घटता है।"},
+                    {numb: 23, question: "समूह में ऊपर से नीचे जाने पर परमाणु साइज में क्‍या परिवर्तन होता है?", answer: "बढ़ता है", options: ["घटता है", "स्थिर रहता है", "बढ़ता है", "कभी घटता है और कभी बढ़ता है"], feedback: "एक समूह में नीचे जाने पर कोशों की संख्या बढ़ती है, जिससे परमाणु का आकार (साइज) बढ़ता है।"},
+                    {numb: 24, question: "किसी कोश में इलेक्‍ट्रॉनों की अधिकतम संख्‍या होती है-", answer: "2n<sup>2</sup>", options: ["n<sup>2</sup>", "2n<sup>2</sup>", "3n<sup>2</sup>", "4n<sup>2</sup>"], feedback: "किसी कोश (n) में इलेक्ट्रॉनों की अधिकतम संख्या 2n² सूत्र द्वारा दी जाती है।"},
+                    {numb: 25, question: "समस्‍थानिकों के परमाणु भार भिन्‍न-भिन्‍न होते हैं लेकिन परमाणु संख्‍या-", answer: "समान है", options: ["समान है", "भिन्‍न है", "‘क’ और ‘ख’ दोनों", "कोई नहीं"], feedback: "समस्थानिक (Isotopes) एक ही तत्व के वे परमाणु होते हैं जिनकी परमाणु संख्या समान लेकिन द्रव्यमान संख्या (परमाणु भार) भिन्न होती है।"},
+                    {numb: 26, question: "वर्ग 1 के सभी तत्त्‍वों की संयोजकता होती है-", answer: "1", options: ["1", "2", "3", "4"], feedback: "वर्ग 1 (क्षार धातुओं) के सभी तत्वों के बाह्यतम कोश में 1 इलेक्ट्रॉन होता है, इसलिए उनकी संयोजकता 1 होती है।"},
+                    {numb: 27, question: "वर्ग 18 के तत्त्‍वों की संयोजकता होती है-", answer: "शून्‍य", options: ["1", "2", "शून्‍य", "3"], feedback: "वर्ग 18 (अक्रिय गैसों) के तत्वों का बाह्यतम कोश पूर्ण होता है, इसलिए वे अभिक्रिया नहीं करते और उनकी संयोजकता शून्य मानी जाती है।"},
+                    {numb: 28, question: "किसी तत्त्‍व के इलेक्‍ट्रॉनिक विन्‍यास में सेलों की संख्‍या से क्‍या निर्देशित होगा?", answer: "आवर्त संख्‍या", options: ["वर्ग संख्‍या", "आवर्त संख्‍या", "‘क’ और ‘ख’ दोनों", "कोई नहीं"], feedback: "किसी तत्व में जितने कोश (सेल) होते हैं, वह उसी आवर्त संख्या का सदस्य होता है।"},
+                    {numb: 29, question: "अगर तत्त्‍व के बाह्यतम सेल में एक या दो इलेक्‍ट्रॉन हों तो उनकी वर्ग संख्‍या क्‍या होगी?", answer: "1 और 2", options: ["1 और 2", "2 और 3", "3 और 4", "कोई नहीं"], feedback: "जिन तत्वों के बाह्यतम कोश में 1 इलेक्ट्रॉन होता है वे वर्ग 1 के होते हैं, और जिनमें 2 होते हैं वे वर्ग 2 के होते हैं।"},
+                    {numb: 30, question: "समूह में ऊपर से नीचे आने पर धात्विक प्रवृत्ति-", answer: "बढ़ती है", options: ["घटती है", "बढ़ती है", "समान रहती है", "इनमें से कोई नहीं"], feedback: "यह प्रश्न दोहराया गया है। समूह में नीचे जाने पर धात्विक गुण बढ़ता है।"}
+                ],
+                "part3": [
+                    {numb: 31, question: "जर्मेनियम, आर्सेनिक तत्त्‍व क्‍या है?", answer: "उपधातु है", options: ["धातु है", "हैलोजन है", "उपधातु है", "इनमें से कोई नहीं"], feedback: "जर्मेनियम (Ge) और आर्सेनिक (As) दोनों उपधातु (Metalloids) हैं।"},
+                    {numb: 32, question: "M कोश में इलेक्‍ट्रॉनों की अधिकतम संख्‍या क्‍या होगी?", answer: "18", options: ["8", "18", "2", "कोई नहीं"], feedback: "M कोश तीसरा कोश (n=3) है। 2n² सूत्र के अनुसार, इसमें अधिकतम 2(3)² = 18 इलेक्ट्रॉन हो सकते हैं।"},
+                    {numb: 33, question: "आधुनिक आवर्त नियम के अनुसार तत्त्‍वों के गुणधर्म निम्‍नलिखित में किसके आवर्त फलन होते हैं?", answer: "परमाणु संख्‍याओं के", options: ["परमाणु द्रव्‍यमानों के", "परमाणु संख्‍याओं के", "परमाणु आकार के", "घनत्‍व के"], feedback: "आधुनिक आवर्त नियम के अनुसार, तत्वों के भौतिक और रासायनिक गुणधर्म उनकी परमाणु संख्या के आवर्ती फलन होते हैं।"},
+                    {numb: 34, question: "आधुनिक आवर्त सारणी की क्षैतिज कतारें निम्‍नलिखित में क्‍या कहलाती है?", answer: "आवर्त", options: ["आवर्त", "समूह", "कोश", "इनमें से कोई नहीं"], feedback: "क्षैतिज पंक्तियों को आवर्त (Periods) कहा जाता है।"},
+                    {numb: 35, question: "निम्‍नलिखित में से कौन सबसे कम अभिक्रियाशील धातु है?", answer: "Fe", options: ["Al", "Zn", "Fe", "Mg"], feedback: "दिए गए विकल्पों की अभिक्रियाशीलता का क्रम है: Mg > Al > Zn > Fe। इसलिए, आयरन (Fe) सबसे कम अभिक्रियाशील है।"},
+                    {numb: 36, question: "सोडियम की परमाणु संख्‍या है", answer: "11", options: ["11", "14", "17", "20"], feedback: "सोडियम (Na) का परमाणु क्रमांक 11 है।"},
+                    {numb: 37, question: "आवर्त्त सारणी के प्रथम वर्ग के सदस्‍य होते है", answer: "क्षार धातु", options: ["अम्‍लीय धातु", "अक्रिय धातु", "क्षार धातु", "मिश्र धातु"], feedback: "यह प्रश्न दोहराया गया है। वर्ग 1 के सदस्यों को क्षार धातु कहते हैं।"},
+                    {numb: 38, question: "निम्‍नलिखित में सबसे भारी धातु कौन है?", answer: "यूरेनियम", options: ["लिथियम", "यूरेनियम", "सिजियम", "आयरन"], feedback: "दिए गए विकल्पों में यूरेनियम सबसे भारी (उच्चतम परमाणु द्रव्यमान) धातु है। वैसे ऑस्मियम सबसे घनत्व वाली धातु है।"},
+                    {numb: 39, question: "सोना की परमाणु संख्‍या है", answer: "79", options: ["29", "89", "79", "39"], feedback: "सोना (Gold - Au) का परमाणु क्रमांक 79 है।"},
+                    {numb: 40, question: "पोटैशियम की परमाणु संख्‍या है-", answer: "19", options: ["17", "18", "19", "20"], feedback: "पोटेशियम (K) का परमाणु क्रमांक 19 है।"}
+                ]
+            }
+        }
+    };
+    
+    initializeUI();
+});
+</script>
+
+</body>
+</html>
+<!-- कोड यहाँ समाप्त होता है -->
